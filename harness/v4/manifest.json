@@ -1,0 +1,17 @@
+{
+  "version": "v4",
+  "parent": "v3",
+  "git_sha": "d2fdb7bad6664761b25158afa5fb60880753b365",
+  "timestamp": "2026-06-06T00:00:00+00:00",
+  "fingerprint": {
+    "role_set_hash": "bec251abaa2a06c1b70025620d0da3135032ad2cf0a4dee15d4a2aa45b7c3ec8",
+    "prompts_hash": "c71a6fb2fe32ed2e39f569df8c603c3a3a5387ae71647f0e6457e83be1275280",
+    "models_hash": "4e371bb6c472a971773447934179bfd4ab3417cc7fa4d5a6a9a5dd2b41e8dd3b"
+  },
+  "harness_origin": "manual",
+  "profile": {
+    "name": "all-llamacpp",
+    "provider_class": "local",
+    "judges": ["validator_primary", "validator_adversarial"]
+  }
+}

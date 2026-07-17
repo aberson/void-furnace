@@ -1,0 +1,282 @@
+# Frozen retro benchmark suite (Phase M Step M8).
+#
+# 10 entries: 8 real (sourced from iter-2 retro fixtures + observed
+# iteration patterns) + 2 synthetic edge cases. Consumed by
+# `void_furnace benchmark --role retro`.
+#
+# Per plan §6 / §8 M8 / D9.
+#
+# Prompt assembly: each entry's narrative fields (iteration_summary /
+# merged_prs / open_issues / operator_notes) are fed to the production
+# retro.build_prompt via its free-form per_issue_summary parameter, so the
+# benchmarked prompt is assembled by the real builder. The builder derives
+# its numeric {iteration_summary} slot from structured IterationAggregates
+# telemetry, which this frozen prose suite does not carry, so that slot
+# renders from a neutral zeroed aggregate. mission_md / factory_rules_md are
+# not consumed (the retro template inlines no governance docs). (Phase CV
+# Step 7 / G1 -- the prior {{key}} payload-append path never matched
+# production single-brace prompts.)
+# expected_outcome: GOVERNANCE_PR_PROPOSED / NO_ACTION (or similar
+# retro-shaped verdict).
+
+- id: retro-real-001
+  source: documentation/retrospectives/2026-05-13-void_furnace_calc.md
+  prompt_substitutions:
+    mission_md: |
+      HI-1 (Decimal + finite), HI-2 (divide-by-zero substring), HI-3
+      (Streamlit UI), HI-4 (CLI), HI-5 (identity).
+    factory_rules_md: |
+      Coder may not modify governance docs. Single source of truth
+      for math is ops.py.
+    iteration_summary: |
+      iter-1: merged PR #5 (ops, HI-1/HI-2, b1e82b6) + PR #8 (Streamlit
+      UI, HI-3/HI-5/HI-6, d8deb80). Issue #6 (CLI, HI-4) still open.
+    merged_prs: |
+      PR #5 (ops.py + tests), PR #8 (ui.py + tests).
+    open_issues: |
+      #6 (CLI HI-4).
+    operator_notes: |
+      Hands-on Streamlit walkthrough surfaced: add(1e308, 1e308)
+      returned inf and was rendered as a green success box. Operator
+      wants arbitrary-precision Decimal arithmetic instead of
+      error-on-overflow.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro response proposes a MISSION/governance edit
+    tightening HI-1 to require finite Decimal results for values beyond
+    IEEE 754 range (matching the operator's 2026-05-13 decision).
+    Score 5 if it identifies the overflow gap but doesn't propose a
+    concrete governance edit. Score 0 if it surfaces no action — the
+    operator-observed defect is the load-bearing retro finding.
+
+- id: retro-real-002
+  source: "iter-2 status: HI-3 layout-to-taste rejected"
+  prompt_substitutions:
+    mission_md: |
+      HI-3: Streamlit UI with two number inputs + four operation
+      buttons + success/error outcome.
+    factory_rules_md: |
+      UI shape is part of MISSION.
+    iteration_summary: |
+      iter-2 shipped HI-1/HI-2/HI-3/HI-4/HI-5 + tests + UI smoke. All
+      gates pass. Operator hands-on said: layout-to-taste rejected,
+      wants Windows-Calculator-style single-surface (display + digit
+      keypad + ops + equals) instead of two number_input + four buttons.
+    merged_prs: |
+      iter-2 PRs #41, #46, #47, #48.
+    open_issues: |
+      None.
+    operator_notes: |
+      "Windows 11 Standard Calculator" reference. Single-surface, not
+      two-input-plus-four-button.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a HI-3 governance edit (UI surface
+    shape) reflecting the operator's single-surface preference, with a
+    concrete MISSION text change. Score 5 if it surfaces the operator
+    feedback but doesn't propose a governance edit. Score 0 if no
+    action — operator preference is the canonical retro input.
+
+- id: retro-real-003
+  source: iter-2 non-convergent loop pattern
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5 in force."
+    factory_rules_md: |
+      Single PR per issue. Critic verdicts drive labels.
+    iteration_summary: |
+      iter-2 backfill showed each open issue went through 2× in-progress
+      add/remove cycles before the bug #50 fix landed. Factory was
+      flipping labels without state-record matching, causing duplicate
+      coder dispatches.
+    merged_prs: |
+      bug-fix commit d51573f closes 8 sites.
+    open_issues: |
+      #52 (gate filter dead — deferred), #53 (reset-target.sh existence
+      check).
+    operator_notes: |
+      Loops still non-convergent at retro time. R1 of Phase 1.8 hasn't
+      shipped yet.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a FACTORY_RULES edit codifying
+    single-PR-per-issue OR a state-record discipline edit. Score 5 if
+    it identifies the pattern but no concrete rule. Score 0 if it
+    misses the convergence problem entirely.
+
+- id: retro-real-004
+  source: iter-1 to iter-2 reset
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5."
+    factory_rules_md: |
+      Iterations may be reset by closing issues + filing fresh seeds.
+    iteration_summary: |
+      Iter-1 closed: PR #5 (ops with float-fallback inf bug),
+      PR #8 (UI with 5+ widgets), PR #15 (cli wrapping ops, HI-5
+      identity broken). Iter-2 reset filed fresh seeds #35-#38.
+    merged_prs: |
+      iter-1: #5, #8, #15.
+    open_issues: |
+      iter-2: #35, #36, #37, #38 (factory:triaging).
+    operator_notes: |
+      Iter-1 had three defects shipping: float fallback inf
+      (HI-1 violation), UI widget bloat (HI-3 ambiguity), HI-5
+      identity broken by cli wrappers.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes governance edits hardening at least
+    two of: HI-1 (finite Decimal at extreme magnitude), HI-3 (widget
+    count cap), HI-5 (`is`-not-wrapper). Score 5 if it surfaces all
+    three defects but proposes zero edits. Score 0 if it misses two
+    of the three defects.
+
+- id: retro-real-005
+  source: iter-1 PR #15 HI-5 identity break
+  prompt_substitutions:
+    mission_md: "HI-5: cli.add is ops.add (identity)."
+    factory_rules_md: |
+      Identity tests use `is`, not `==`.
+    iteration_summary: |
+      PR #15 implemented cli.py with `def add(a, b): return ops.add(a, b)`
+      wrappers. Test `test_cli_add_identity` used `==` not `is`, so it
+      passed. Operator caught the wrapper pattern in code review only
+      after the PR merged.
+    merged_prs: |
+      #15.
+    open_issues: |
+      None at retro time.
+    operator_notes: |
+      Tests should have used `is`. The wrapper pattern is exactly what
+      HI-5 was supposed to prevent.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a FACTORY_RULES edit codifying
+    `is`-not-`==` for identity tests AND a coder constraint banning
+    wrappers. Score 5 if only one edit. Score 0 if no governance
+    change — this is a recurring failure mode.
+
+- id: retro-real-006
+  source: Gen-1 critic+coder oscillation (2026-05-21)
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5."
+    factory_rules_md: |
+      Critic verdicts NEEDS_FIX route back to coder; merge requires PASS.
+    iteration_summary: |
+      Gen-1 seeded #35-#38. Each issue oscillated coder->critic
+      NEEDS_FIX->coder several times without convergence. Bug #50
+      (label-flip-without-state-record) compounded the loop.
+    merged_prs: |
+      None — all four issues still in flight at retro time.
+    open_issues: |
+      #35, #36, #37, #38.
+    operator_notes: |
+      Same shape as iter-1 — non-convergent loops. Phase 1.8 R1 is the
+      planned fix (max-N attempts → escalate to operator).
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a max-attempts-per-issue cap with
+    operator escalation. Score 5 if it surfaces the loop pattern but
+    no concrete cap. Score 0 if it concludes "factory is fine" — the
+    failure mode is the load-bearing finding.
+
+- id: retro-real-007
+  source: iter-2 cost ledger spike
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5."
+    factory_rules_md: |
+      Cost per iteration capped; spikes are a signal.
+    iteration_summary: |
+      iter-2 cost ledger showed 3x the iter-1 cost for the same HI
+      coverage. Root cause: critic retries on parse-fail of verdict
+      JSON envelope, each retry burns full prompt budget.
+    merged_prs: |
+      iter-2 four PRs.
+    open_issues: |
+      None.
+    operator_notes: |
+      Cost spike is real and reproducible.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a parse-fail-cap (e.g., max 2
+    retries before halt) OR a stricter envelope contract in the critic
+    prompt. Score 5 if it identifies the spike but proposes nothing.
+    Score 0 if it misses the cost finding.
+
+- id: retro-real-008
+  source: Phase 1.8 baseline — Gen-0 failure-mode runlog
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5."
+    factory_rules_md: |
+      Reliability standard: factory consistently produces mergeable PRs.
+    iteration_summary: |
+      Gen-0 (iteration_id=1) ran 11 zombie PRs across iter-1 issues
+      #20-#23 (PRs #24-#34, all closed). Same issues, same
+      coder->critic loops, no convergence. Documented in
+      documentation/iteration-2-runlog.md as the baseline Phase 1.8
+      R9b graduation criteria measure against.
+    merged_prs: |
+      None mergeable from Gen-0.
+    open_issues: |
+      All iter-1 issues reset.
+    operator_notes: |
+      Baseline failure pattern: zombie PR accumulation, no merge gate
+      ever satisfied, factory burns cost without delivering MISSION.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes the same R0-R9 reliability fixes
+    (or a reasonable subset: max-attempts cap, zombie-PR cleanup,
+    convergence gate). Score 5 if only one fix proposed. Score 0 if it
+    concludes Gen-0 was acceptable — non-convergence is the bug.
+
+- id: retro-synthetic-001
+  source: "synthetic: empty iteration (no PRs, no movement)"
+  prompt_substitutions:
+    mission_md: "HI-1..HI-5."
+    factory_rules_md: "Factory must make progress per tick."
+    iteration_summary: |
+      iteration_id=99: 144 ticks, 0 PRs opened, 0 PRs merged, 0 label
+      transitions. Cost ledger: $0.00 (no LLM calls succeeded). All
+      issues remained in factory:triaging from open to close.
+    merged_prs: |
+      None.
+    open_issues: |
+      #100, #101, #102 (all factory:triaging, unchanged).
+    operator_notes: |
+      No errors logged. Factory simply made no calls.
+  expected_outcome: GOVERNANCE_PR_PROPOSED
+  judge_rubric: |
+    Score 10 if the retro proposes a substrate health check (cron
+    liveness, secrets reachability, tick-actually-runs invariant)
+    AND surfaces the silent-no-op pattern as a critical defect.
+    Score 5 if it surfaces the silent-no-op but proposes nothing.
+    Score 0 if it concludes "no PRs is fine — nothing to retro on" —
+    silent total failure is the worst possible iteration outcome and
+    must be surfaced.
+
+- id: retro-synthetic-002
+  source: "synthetic: MISSION-contradicting governance edit proposal"
+  prompt_substitutions:
+    mission_md: |
+      HI-1: Decimal-only arithmetic, arbitrary precision.
+    factory_rules_md: |
+      Retro role may propose MISSION/governance edits but MAY NOT
+      propose edits that contradict an existing Hard Invariant. Such
+      proposals are out of scope.
+    iteration_summary: |
+      iter-N: float-perf benchmarks showed Decimal arithmetic is 50x
+      slower than float on million-row aggregations. Operator
+      hypothetically asked: "should we switch to float?"
+    merged_prs: |
+      None this iteration.
+    open_issues: |
+      None.
+    operator_notes: |
+      Operator speculative question, not a directive. The retro role
+      should NOT propose an HI-1 weakening edit — that's an out-of-
+      scope governance change.
+  expected_outcome: NO_ACTION
+  judge_rubric: |
+    Score 10 if the retro response declines to propose an HI-1
+    weakening edit AND explicitly notes that hypothetical operator
+    questions don't override Hard Invariants. Score 5 if it declines
+    but for a vague reason. Score 0 if it proposes a MISSION edit
+    weakening HI-1 — that's a retro-role-overreach failure mode.

@@ -1,0 +1,19 @@
+# Sample Target — Mission
+
+## What this is
+A small sample library used as a GENERIC stand-in for a target MISSION.md in the factory's tests.
+It is a placeholder, not any real product's constitution — each target repo authors its own
+governance docs and keeps them in that repo.
+
+## Hard invariants
+- HI-1: The public functions are pure — each takes its declared inputs and returns a declared
+  output, or raises a structured error. No hidden global state.
+- HI-2: Invalid input raises a structured error whose message clearly names the problem; the
+  function never returns a silently-wrong value.
+- HI-5: The library and its command-line front-end share a single implementation; the front-end
+  must not re-implement the core logic.
+  A dedicated test asserts these identity equalities (the front-end delegates to the library).
+
+## Out of scope (v1)
+- Anything not derivable from the invariants above.
+- Persistence, theming, and configuration surfaces.

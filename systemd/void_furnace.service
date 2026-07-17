@@ -1,0 +1,46 @@
+[Unit]
+Description=void_furnace dark-factory tick (oneshot)
+Documentation=https://github.com/aberson/void_furnace
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Type=simple instead of Type=oneshot.
+#
+# Empirically observed during Tier 1 testing: with Type=oneshot on
+# systemd 255 + WSL2 kernel 6.6.87.2-microsoft-standard-WSL2, the
+# ExecStart process gets SIGTERM'd ~14-17s after dispatch — well before
+# any of our explicit timeouts (TimeoutStartSec=30min, claude subprocess
+# timeout=20min) could fire, with no matching "Stopping" log line from
+# systemd. Reproduced against both manual `systemctl start` and
+# timer-driven invocations. The exact cause was not identified, but
+# switching to Type=simple eliminates the symptom: the tick runs to
+# completion (claude subprocess returns, coder workflow proceeds).
+#
+# Type=simple is semantically equivalent for our use case: the unit is
+# active for the lifetime of `uv run void_furnace tick` (a single tick),
+# and the orchestrator's lockfile + recovery sweep already handle overlap
+# concerns. We don't gain anything from oneshot's "wait-for-ExecStart"
+# semantics here.
+Type=simple
+User=factory
+Group=factory
+EnvironmentFile=/etc/void_furnace/secrets.env
+# Tier 2 testing 2026-05-13: validator's subprocess.run(['uv', ...]) for the
+# CLAUDE.md gate commands inherited systemd's minimal PATH (no ~/.local/bin)
+# and crashed with FileNotFoundError: 'uv'. Inject the factory user's PATH so
+# every subprocess descended from the orchestrator can find user-installed
+# tools (uv, gh, claude). Same root cause as the deploy.sh PATH fix (a050a96)
+# but for a different code path.
+Environment="PATH=/home/factory/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+WorkingDirectory=/home/factory/void_furnace
+ExecStart=/home/factory/.local/bin/uv run void_furnace tick
+# StandardOutput/Error to journald (default for systemd services).
+# Lockfile-based singleton enforcement is implemented inside the orchestrator (Step 1.1).
+Nice=10
+TimeoutStartSec=30min
+# Defensive: cap a single tick at 30 minutes wall-clock. Coder role has a 20-min internal cap;
+# add headroom for triage + validator overhead. If a tick exceeds 30min, systemd kills it.
+
+[Install]
+WantedBy=multi-user.target

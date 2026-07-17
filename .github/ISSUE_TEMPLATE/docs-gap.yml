@@ -1,0 +1,26 @@
+name: Docs gap
+description: Report a documentation gap or error
+title: "docs-gap: <summary>"
+labels: ["docs"]
+body:
+  - type: input
+    id: doc-location
+    attributes:
+      label: Which doc
+      description: Path or URL to the doc that has the gap.
+      placeholder: e.g., documentation/runbook.md § "Operator UI"
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: What's missing or wrong
+    validations:
+      required: true
+  - type: textarea
+    id: would-help
+    attributes:
+      label: What would have helped
+      description: Optional - what you wished the doc said.
+    validations:
+      required: false

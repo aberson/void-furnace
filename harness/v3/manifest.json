@@ -1,0 +1,17 @@
+{
+  "version": "v3",
+  "parent": "v2",
+  "git_sha": "2b8d185242172c777675275cecac920b5485ac7d",
+  "timestamp": "2026-06-04T21:34:31+00:00",
+  "fingerprint": {
+    "role_set_hash": "bec251abaa2a06c1b70025620d0da3135032ad2cf0a4dee15d4a2aa45b7c3ec8",
+    "prompts_hash": "5fe56c347fd912d7f283d9e93ec318045157bf4072bbee520515a23b2cea0471",
+    "models_hash": "d2dc713da643dbc47261f14df0a8211f27b4b86a6aabb19ed4b25b569ca014a0"
+  },
+  "harness_origin": "manual",
+  "profile": {
+    "name": "all-ollama",
+    "provider_class": "local",
+    "judges": ["validator_primary", "validator_adversarial"]
+  }
+}

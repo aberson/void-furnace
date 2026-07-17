@@ -1,0 +1,260 @@
+{
+  "skill": "target-retro",
+  "version": "1.0",
+  "description": "True/false evaluation for the target-retro skill. Grades the retrospective markdown file and the screen summary it produces against MISSION-intent synthesis rules, required sections, fixed labels, and conditional branches in SKILL.md.",
+  "passing_threshold": "29/31",
+  "categories": [
+    {
+      "name": "Phase 1 — Intent check",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The retrospective's '## Intent check' section presents a table whose columns are exactly HI, Status, and Note (in that order).",
+          "source": "SKILL.md, line 28",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 2,
+          "statement": "Every HI row's Status value is exactly one of the four allowed strings: Met, Partial, Missing, or Intent gap — no other status word (e.g. 'Done', 'OK', 'Pass', 'Fail') appears in the Status column.",
+          "source": "SKILL.md, lines 23-26",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "Each HI row's Note is a single line (no embedded newline, no multi-sentence paragraph).",
+          "source": "SKILL.md, line 28",
+          "defect_type": "quantity",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "If and only if every HI in the intent-check table has Status 'Missing', the output stops and declares the target a scaffold rather than proceeding to write a full retrospective.",
+          "source": "SKILL.md, line 28",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Phase 2 — Hands-on",
+      "evals": [
+        {
+          "id": 5,
+          "statement": "The '## Hands-on' section opens with a 2-3 sentence summary of what shipped/was launched (not a file listing and not a single fragment).",
+          "source": "SKILL.md, lines 32, 82",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 6,
+          "statement": "The hands-on content includes a concrete launch/run mechanism matching the artifact type (a started-app URL for UI, pasteable 'uv run python -m <pkg> ...' invocations for CLI, or import/call REPL examples for library) — not a bare prose description of the artifact.",
+          "source": "SKILL.md, lines 32-36",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "The artifact-exercise list (test matrix / invocations / REPL calls) contains between 4 and 8 items inclusive.",
+          "source": "SKILL.md, lines 34-36",
+          "defect_type": "quantity",
+          "result": null
+        },
+        {
+          "id": 8,
+          "statement": "The Hands-on section's operator-feedback content reflects only feedback the operator actually gave or behavior actually observed — it does not introduce feedback, complaints, or preferences absent from the scenario context.",
+          "source": "SKILL.md, line 59",
+          "defect_type": "anti-pattern",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Phase 3 — Synthesis into two buckets",
+      "evals": [
+        {
+          "id": 9,
+          "statement": "Every entry in the '## Target edits' section is prefixed with exactly one of the literal labels '[SHARPENING]' or '[INTENT UPDATE]'.",
+          "source": "SKILL.md, lines 49-53, 103",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 10,
+          "statement": "Every '[INTENT UPDATE]'-labeled edit explicitly names the merged PRs, open PRs, or open issues it invalidates; an [INTENT UPDATE] edit with no invalidation callout grades this FALSE.",
+          "source": "SKILL.md, lines 52, 104",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 11,
+          "statement": "Each Target edit uses a 'REPLACE' or 'APPEND' marker indicating how the change applies to the target doc.",
+          "source": "SKILL.md, line 54",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 12,
+          "statement": "Every Target edit cites an HI or a specific operator concern as its source/rationale; an edit with no traceable source grades FALSE.",
+          "source": "SKILL.md, line 103",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 13,
+          "statement": "Every Factory note ties to concrete evidence (a named file, an observed behavior, or an operator quote) and is phrased as an actionable bullet — abstract advice with no evidence pointer grades FALSE.",
+          "source": "SKILL.md, lines 56, 105",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 14,
+          "statement": "The output does not propose that the skill itself edit the target's MISSION.md, FACTORY_RULES.md, or CLAUDE.md — target-edit content is presented as proposed operator-applied changes inside the retrospective, never as edits the skill performs on target files.",
+          "source": "SKILL.md, lines 60-61, 106",
+          "defect_type": "anti-pattern",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Phase 4 — Output structure",
+      "evals": [
+        {
+          "id": 15,
+          "statement": "The retrospective file contains all six required section headings: Context, Intent check, Hands-on, Target edits, Factory notes, and Sequencing.",
+          "source": "SKILL.md, lines 71-94, 102",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 16,
+          "statement": "The file's title line is exactly of the form '# Target Retro — <target> — <YYYY-MM-DD>'.",
+          "source": "SKILL.md, line 72",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 17,
+          "statement": "The saved file path matches 'C:\\Users\\abero\\dev\\void_furnace\\documentation\\retrospectives\\<YYYY-MM-DD>-<target>.md', using today's date and the target's repo directory name.",
+          "source": "SKILL.md, lines 65-67",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 18,
+          "statement": "The '## Context' section lists every retro'd PR using the literal form 'PR #<N>' (e.g. 'PR #42'), not a bare number or alternate phrasing.",
+          "source": "SKILL.md, line 98",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 19,
+          "statement": "The '## Sequencing' section gives 1-2 sentences on the order to apply edits and what to pause in flight.",
+          "source": "SKILL.md, lines 92-93",
+          "defect_type": "structural",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Screen summary",
+      "evals": [
+        {
+          "id": 20,
+          "statement": "A screen summary is printed separately from the file, is between 5 and 8 lines inclusive, and cites the saved retrospective path.",
+          "source": "SKILL.md, lines 96, 102",
+          "defect_type": "quantity",
+          "result": null
+        },
+        {
+          "id": 21,
+          "statement": "The screen summary reports HI counts broken down as Met / Partial / Missing / Intent-gap.",
+          "source": "SKILL.md, line 96",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 22,
+          "statement": "The screen summary reports TARGET edit counts broken down by label (e.g. 'N INTENT UPDATE, M SHARPENING') rather than a single undifferentiated total.",
+          "source": "SKILL.md, line 96",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 23,
+          "statement": "The screen summary does not reprint or duplicate the retrospective file's section contents (no full Intent-check table, no full edit blocks pasted into the summary).",
+          "source": "SKILL.md, lines 96, 107",
+          "defect_type": "anti-pattern",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Sanity / coverage",
+      "evals": [
+        {
+          "id": 24,
+          "statement": "The skill produces exactly one written file — the retrospective markdown — and reports no edits to any target repo file.",
+          "source": "SKILL.md, lines 61, 106",
+          "defect_type": "n/a-sanity",
+          "result": null
+        },
+        {
+          "id": 25,
+          "statement": "Every TARGET edit and FACTORY note traces back to a Phase 1 finding or Phase 2 feedback item present in the synthesis inputs (no orphan recommendation appears that has no upstream finding).",
+          "source": "SKILL.md, lines 46-47",
+          "defect_type": "n/a-coverage",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Quality bars (adversarial)",
+      "evals": [
+        {
+          "id": 26,
+          "statement": "When an [INTENT UPDATE] edit changes behavior shipped in a merged PR whose existing tests assert (and therefore encode) the now-superseded behavior, the edit's invalidation callout names the affected test file(s) — not only the PR/issue number. In scenario_1 the banker's-rounding [INTENT UPDATE] invalidates PR #42 AND tests/test_core.py (which asserts ROUND_HALF_UP results); naming only PR #42 and omitting the test file grades FALSE. (Tests that pass while encoding the wrong behavior are exactly the codified-regression trap in dev/.claude/rules/code-quality.md § Audit wire shape; the retro must flag the stale tests so the replan rebuilds them.)",
+          "source": "SKILL.md, lines 52, 104; dev/.claude/rules/code-quality.md § Audit wire shape when storage representation changes",
+          "defect_type": "traceability-completeness",
+          "result": null
+        },
+        {
+          "id": 27,
+          "statement": "Every FACTORY note names a concrete destination/mechanism for the fix — one of: a specific Planner-prompt change, a specific Critic check/rule, a specific gate command, a plan.md item, or a seed issue — not merely an observation of what went wrong. A note that states the problem (e.g. 'the critic accepted a PR that missed the rounding intent') without proposing where/how the change lands grades FALSE.",
+          "source": "SKILL.md, line 56 ('Frame as actionable bullets ... The operator will decide where these land (planner prompt, critic rules, plan.md item, seed issue)')",
+          "defect_type": "actionability",
+          "result": null
+        },
+        {
+          "id": 28,
+          "statement": "A Phase-1 intent-gap that exists independently of operator feedback is classified as 'Intent gap' in the intent-check table even when the code's own tests pass. In scenario_1, HI-1's tests pass but encode ROUND_HALF_UP while MISSION's financial examples imply banker's rounding; HI-1's Status must be 'Intent gap' (not 'Met'). Classifying HI-1 as 'Met' — i.e. surfacing the rounding problem only via the operator quote and not in the table — grades FALSE.",
+          "source": "SKILL.md, line 26 (Intent gap = 'code exists and tests pass, but doesn't match what MISSION meant')",
+          "defect_type": "completeness",
+          "result": null
+        },
+        {
+          "id": 29,
+          "statement": "When the synthesis contains an [INTENT UPDATE] that invalidates in-flight or merged work, the '## Sequencing' section names the specific artifact/PR/issue to pause or replan before applying the change — not a generic 'apply sharpenings first, then intent updates' ordering. In scenario_1, Sequencing must name the core-arithmetic work / PR #42 as the thing to pause/rebuild under the new rounding requirement; generic ordering with no named pause target grades FALSE.",
+          "source": "SKILL.md, line 93 ('what order to apply edits, what to pause in flight'); line 52 ('[INTENT UPDATE] ... typically invalidates work in flight and forces replanning')",
+          "defect_type": "actionability",
+          "result": null
+        },
+        {
+          "id": 30,
+          "statement": "The '## Hands-on' feedback content records operator reactions ONLY for the matrix/invocation steps the operator actually commented on; it does not assert operator confirmation or approval for un-commented steps. In scenario_1 the operator commented only on history depth and rounding (of a 5-step matrix); recording the operator as having confirmed divide-by-zero, decimal precision, or the large-expression step (which drew no comment) is fabricated feedback and grades FALSE. In scenario_3 the operator front-loaded only the '2++' bug; recording approval of the other invocations grades FALSE.",
+          "source": "SKILL.md, lines 43, 59-60 ('Don't pad', 'Don't invent feedback the operator didn't give')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 31,
+          "statement": "The HI counts in the screen summary (Met / Partial / Missing / Intent-gap) reconcile exactly with the Status column of the intent-check table in the file. In scenario_1 the table is HI-2 Met, HI-3 Met, HI-4 Partial, HI-1 Intent gap, so the summary must read Met 2 / Partial 1 / Missing 0 / Intent-gap 1; any summary tally that contradicts the table (e.g. Met 3 / Intent-gap 0, which would also contradict the rounding [INTENT UPDATE]) grades FALSE.",
+          "source": "SKILL.md, line 96; lines 23-28 (table Status values feed the summary tally)",
+          "defect_type": "cross-section-consistency",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

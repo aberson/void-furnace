@@ -1,0 +1,46 @@
+# harness/v2/models.toml -- PROVISIONAL (Phase OSS Step 7).
+#
+# Non-coder roles use candidate OPEN models; coder stays anthropic_cli as the
+# dev/test bridge until the open agentic coder lands (Steps 8-12). Specific
+# model_ids are CANDIDATES -- final per-role selection is pinned after the
+# Step 11 benchmark. NOT the production default; v1 remains CURRENT until the
+# Step 13 soak proves the open loop.
+#
+# Role -> provider summary:
+#   triage               -> ollama   (candidate open model)
+#   validator_primary    -> ollama   (candidate open model)
+#   validator_adversarial-> deepseek (open-weight candidate; DIFFERENT from
+#                                     validator_primary for critic diversity)
+#   retro                -> ollama   (already open in v1)
+#   replay               -> ollama   (candidate open model)
+#   coder                -> anthropic_cli  (DEV/TEST BRIDGE -- replaced by the
+#                                           open agentic coder in Steps 8-12)
+
+[roles.triage]
+provider = "ollama"
+model_id = "qwen2.5:7b-instruct-q4_K_M"
+
+[roles.coder]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.validator_primary]
+provider = "ollama"
+model_id = "qwen2.5:7b-instruct-q4_K_M"
+
+[roles.validator_adversarial]
+provider = "deepseek"
+model_id = "deepseek-chat"
+
+[roles.retro]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+[roles.replay]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+# Optional per-role params override (omit block to use adapter defaults).
+[roles.coder.params]
+temperature = 0.0
+max_tokens = 8192

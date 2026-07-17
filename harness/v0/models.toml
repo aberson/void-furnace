@@ -1,0 +1,21 @@
+# harness/v0/models.toml -- pre-Phase-M (single-critic) backfill
+
+[roles.triage]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.coder]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.validator]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.retro]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+[roles.replay]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"

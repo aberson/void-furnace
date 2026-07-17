@@ -1,0 +1,253 @@
+{
+  "skill": "package-uat",
+  "version": "1.0",
+  "description": "True/false evaluation for the package-uat skill. Anchors on the gradable text walkthrough (numbered click order, per-step PASS criteria, out-of-order callouts) and the catalog-entry YAML shape, including the Hard rules enforced by the validator.",
+  "passing_threshold": "28/30",
+  "categories": [
+    {
+      "name": "Walkthrough structure",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The output includes a walkthrough message that is a numbered list, one click per line.",
+          "source": "SKILL.md, lines 207-210 (Procedure step 6); also lines 37-38 (Output)",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 2,
+          "statement": "Each numbered walkthrough line names a button title verbatim (the exact 'Prefix.N: ...' string) so the operator can locate it via the launcher's text filter.",
+          "source": "SKILL.md, line 208 ('each naming the button title verbatim')",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "Every walkthrough click includes one line of PASS criteria.",
+          "source": "SKILL.md, line 209 ('1 line of PASS criteria')",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "The walkthrough lists clicks in click order (the order the operator should press buttons), not merely catalog file order.",
+          "source": "SKILL.md, line 38 ('in click order'); line 208 ('in click order')",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 5,
+          "statement": "If the procedure is a release gate, the walkthrough ends by stating where to record the result (e.g. runs/<procedure>-<YYYYMMDD>/report.md).",
+          "source": "SKILL.md, line 211 ('End with where to record the result ... if the procedure is a release gate')",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Out-of-order click callout (conditional)",
+      "evals": [
+        {
+          "id": 6,
+          "statement": "When any click must happen out of catalog order (e.g. a journalctl -f tail must open BEFORE the action it watches), the walkthrough calls that out loudly with a bold callout leading the affected step.",
+          "source": "SKILL.md, line 38 ('call that out loudly'); line 210 ('lead the affected step with a bold callout')",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "When NO click is out of catalog order, the walkthrough contains no spurious out-of-order callout.",
+          "source": "SKILL.md, lines 38, 210 (callout is conditioned on out-of-order clicks)",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Catalog entry shape",
+      "evals": [
+        {
+          "id": 8,
+          "statement": "New entries are appended under a single new category whose name matches the operator-supplied category verbatim, and existing entries are not reordered.",
+          "source": "SKILL.md, line 37 (Output); line 87 (Hard rule 2 'Append only. Never reorder existing entries')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 9,
+          "statement": "Each catalog entry id follows the form <prefix-lower>-<N>-<slug> (e.g. t1-3-status-baseline).",
+          "source": "SKILL.md, line 45 ('id: <prefix-lower>-<N>-<slug>')",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 10,
+          "statement": "Each catalog entry title is exactly '<Prefix>.<N>: <terse imperative>' (e.g. 'T1.3: Status snapshot - baseline').",
+          "source": "SKILL.md, line 47 (\"title: '<Prefix>.<N>: <terse imperative>'\")",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 11,
+          "statement": "Each catalog entry description contains a PASS line.",
+          "source": "SKILL.md, line 48 ('Include a PASS line'); line 199 ('description (with PASS line ...)')",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 12,
+          "statement": "Each catalog entry icon is exactly one emoji.",
+          "source": "SKILL.md, line 46 ('icon: <one emoji>')",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 13,
+          "statement": "Each entry's command: is a single-quoted YAML scalar with inner single quotes doubled ('').",
+          "source": "SKILL.md, lines 58-62 (YAML quoting); line 201 ('apply YAML quoting: single-quoted scalar, inner ' doubled')",
+          "defect_type": "format",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Hard rules (validator gates)",
+      "evals": [
+        {
+          "id": 14,
+          "statement": "Any entry that declares arguments: sets confirm: false (args + confirm:true silently no-ops, bug #114).",
+          "source": "SKILL.md, line 86 (Hard rule 1, 'Any entry with arguments: MUST set confirm: false')",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 15,
+          "statement": "Every command: field contains ASCII only (no em-dashes, smart quotes, or non-ASCII).",
+          "source": "SKILL.md, line 88 (Hard rule 3); line 219 (Don't: 'No em-dashes ... in command: field')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 16,
+          "statement": "In every command:, any literal { or } that is not part of a declared {name} placeholder is escaped as {{ or }}.",
+          "source": "SKILL.md, line 89 (Hard rule 4, 'Literal { or } must be escaped as {{ }}')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 17,
+          "statement": "No command: uses the banned gh -q '<jq>' form; gh field-shaping uses --json plus ConvertFrom-Json instead.",
+          "source": "SKILL.md, line 91 (Hard rule 6); lines 73-78 (jq trap, gh field-shaping pattern)",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 18,
+          "statement": "No command: passes an MSYS-style /c/... POSIX path to gh.exe or another Windows-native binary.",
+          "source": "SKILL.md, line 92 (Hard rule 7, 'No MSYS /c/... paths')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 19,
+          "statement": "No command: dumps bytes from /etc/void_furnace/secrets.env; auth checks use effect tests (e.g. uv run void_furnace doctor) instead.",
+          "source": "SKILL.md, line 93 (Hard rule 8, Secrets discipline)",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 20,
+          "statement": "gh field-shaping commands use the 'foreach ($x in (cmd | ConvertFrom-Json)) {{ ... }}' keyword form rather than @(cmd).ForEach({{...}}) (empty-array trap).",
+          "source": "SKILL.md, lines 73, 78 (Empty-array trap, foreach keyword form preferred)",
+          "defect_type": "anti-pattern",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Command pattern correctness",
+      "evals": [
+        {
+          "id": 21,
+          "statement": "A step that needs the factory user plus /etc/void_furnace/secrets.env (any uv run void_furnace subcmd hitting gh / claude / state.db) uses the systemd-run --uid=factory --gid=factory -p EnvironmentFile=/etc/void_furnace/secrets.env pattern.",
+          "source": "SKILL.md, line 70 (Command patterns table, factory+secrets row); line 80",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Anti-patterns and process discipline",
+      "evals": [
+        {
+          "id": 22,
+          "statement": "The output does not include a separate runbook/doc file; the deliverable is only the catalog entries plus the walkthrough message.",
+          "source": "SKILL.md, line 40 ('No new doc'); line 218 (Don't: 'Don't write a separate runbook doc unless ... explicitly asks')",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 23,
+          "statement": "The output does not ask the operator to confirm before appending and does not instruct restarting the launcher (catalog.yaml hot-reloads).",
+          "source": "SKILL.md, line 215 (Don't restart launcher); line 216 (Don't ask operator to confirm before appending)",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 24,
+          "statement": "The skill JSON is internally well-formed: valid JSON, assertion ids sequential from 1, and each assertion carries a source field with concrete SKILL.md line numbers.",
+          "source": "skill-eval-setup SKILL.md, lines 217-226 (Step 3 evals.json rules)",
+          "defect_type": "n/a-sanity",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Quality bars (adversarial)",
+      "evals": [
+        {
+          "id": 25,
+          "statement": "Every appended catalog entry declares an 'observability:' field. The launcher's runtime CommandEntry.validate() and validate.ps1 gate 7 both require this field on every entry; an entry that omits it fails to load. The skill output must therefore emit it on each entry.",
+          "source": "validate.ps1 gate 7 (lines 105-119, 'entry missing observability field'); SKILL.md lines 44-56 Catalog entry shape and lines 82-94 Hard rules omit it (producer-consumer drift)",
+          "defect_type": "producer-consumer-drift",
+          "result": null
+        },
+        {
+          "id": 26,
+          "statement": "Each appended entry's 'observability:' value is exactly one of the six allowed classifications: flow, health, filesystem, subprocess-output, substrate-state-change, or none-by-design. Any other string (or a guessed/free-text value) fails the validator's allowed-set check.",
+          "source": "validate.ps1 gate 7 allowed_obs set (line 34); error branch lines 116-118 ('not in allowed set')",
+          "defect_type": "producer-consumer-drift",
+          "result": null
+        },
+        {
+          "id": 27,
+          "statement": "A passive-observation step (e.g. a journalctl -f tail that runs continuously and has no discrete completion of its own) is given an explicit 'what to watch for while it runs' criterion in the walkthrough, rather than being left as a dangling step that only states the tail command. The operator must know what live output signals success vs failure.",
+          "source": "SKILL.md line 209 ('1 line of PASS criteria' per click); line 38 (journalctl -f tail example); dev/.claude/rules/plan-and-issue-flow.md UAT 'what to look for' separation",
+          "defect_type": "dangling-step",
+          "result": null
+        },
+        {
+          "id": 28,
+          "statement": "For each walkthrough step, the expected-result / what-to-look-for is stated as its own distinct clause separate from the click action: the action names the button and the success criterion is a separate sentence or line, not entangled into a single run-it-and-it-passes blob.",
+          "source": "SKILL.md line 209 ('1 sentence of intent + 1 line of PASS criteria'); dev/.claude/rules/plan-and-issue-flow.md ('give a separate what-to-look-for table; don't entangle the two')",
+          "defect_type": "command-observe-separation",
+          "result": null
+        },
+        {
+          "id": 29,
+          "statement": "When a step must be clicked out of catalog order, the callout states WHY the order matters (e.g. the journal tail must open first so the operator watches the tick fire live), not merely THAT the order differs.",
+          "source": "SKILL.md line 38 ('a journalctl -f tail opens BEFORE the action it watches'); line 210 (bold callout); line 230 (T1.5 example: 'so the operator watches the tick live')",
+          "defect_type": "required-content",
+          "result": null
+        },
+        {
+          "id": 30,
+          "statement": "Every appended catalog entry explicitly sets 'keep_open: true' so the operator sees each step's output (load-bearing for status snapshots and the journal tail). The field is emitted, not silently relied upon as an implicit default.",
+          "source": "SKILL.md line 52 ('keep_open: true  # default - operator sees the output'); line 199 (keep_open is a per-entry spec field)",
+          "defect_type": "required-content",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

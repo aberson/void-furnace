@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Canned-JSON fake `gh` for the smoke test on POSIX.
+# Mirrors the .bat sibling.
+set -eu
+sub1="${1:-}"
+sub2="${2:-}"
+if [ "${sub1}" = "issue" ] && [ "${sub2}" = "list" ]; then
+    echo '[{"number":99,"title":"Smoke test issue","labels":[{"name":"factory:in-progress"}],"createdAt":"2026-05-15T00:00:00Z","updatedAt":"2026-05-15T00:00:00Z","state":"OPEN"}]'
+    exit 0
+fi
+if [ "${sub1}" = "pr" ] && [ "${sub2}" = "list" ]; then
+    echo '[]'
+    exit 0
+fi
+echo '[]'
+exit 0

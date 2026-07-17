@@ -1,0 +1,17 @@
+{
+  "version": "v0",
+  "parent": null,
+  "git_sha": "adceaccd5b983631a0135ee0a24de46475d31531",
+  "timestamp": "2026-05-28T21:00:41+00:00",
+  "fingerprint": {
+    "role_set_hash": "3f9395dcd5c70537cad29d39051982feefd69319fa8c594c9e07181b2a47c1f4",
+    "prompts_hash": "c71a6fb2fe32ed2e39f569df8c603c3a3a5387ae71647f0e6457e83be1275280",
+    "models_hash": "1ab58665e75985a25bfcc96f1263885aecc7cd286023ff2518e914dfb3197173"
+  },
+  "harness_origin": "backfill",
+  "profile": {
+    "name": "claude-solo",
+    "provider_class": "paid",
+    "judges": ["validator"]
+  }
+}

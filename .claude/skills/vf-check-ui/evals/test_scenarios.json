@@ -1,0 +1,27 @@
+{
+  "skill": "vf-check-ui",
+  "version": "1.0",
+  "scenarios": [
+    {
+      "id": "scenario_1",
+      "name": "T1 main path - factory running normally, all pages healthy",
+      "description": "Exercises the primary flow: UI service up, timer active, no pause row. All three pages capture cleanly and pass T1 review. Should produce the canonical OK report.",
+      "context": "Probe results: `systemctl is-active void_furnace_ui.service` -> `active`. `systemctl is-active void_furnace.timer` -> `active`. `tail -3 operator_overrides.jsonl` -> last row is `{\"action\":\"resume\",\"operator\":\"abero\",\"ts\":\"2026-05-29T14:02:11Z\"}` (most recent is a resume). Substrate `git rev-parse HEAD` = `d2aa3fa`, matches master. capture.mjs writes flow.png, operator.png, health.png to .ui-check-evidence/20260530-101500/. Screenshots show: Flow page with sidebar label `Flow`, title `Flow`, caption `7 open issue(s)`, the open-issue dataframe + 'Open issue detail:' selectbox, no banner. Operator page with Submit + Retro tabs, no banner. Health page with `Running` timer status, Pause/Resume card showing the `Pause factory` button, ticks + iterations + cost sections, no banner.",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 11, 12, 13, 18, 19, 21, 22, 23, 24, 25]
+    },
+    {
+      "id": "scenario_2",
+      "name": "T0 edge path - UI service down, capture aborted",
+      "description": "Exercises the T0 short-circuit conditional branch: the UI service is not active, so the skill must NOT attempt capture, must declare T0, paste the journalctl tail, and stop. No per-page review rows.",
+      "context": "Probe results: `systemctl is-active void_furnace_ui.service` -> `failed`. The skill runs `journalctl -fu void_furnace_ui.service --no-pager -n 30`, which shows a traceback: `ModuleNotFoundError: No module named 'streamlit'` followed by `void_furnace_ui.service: Main process exited, code=exited, status=1/FAILURE`. capture.mjs is NOT run. Substrate HEAD is unknown/unchecked because the page server is down.",
+      "expected_assertions": [1, 7, 8, 23, 25, 26, 27]
+    },
+    {
+      "id": "scenario_3",
+      "name": "T2 edge path - factory paused via UI, banner-on-all-pages contract, one missing-banner defect",
+      "description": "Exercises the T2 conditional branch plus a real defect: operator paused via the UI, banner should appear on all 3 pages, but the Operator page is missing it. Report must declare T2, flag the Operator page WARN/BROKEN with a missing-banner description, and confirm Health card/banner agreement.",
+      "context": "Probe results: `systemctl is-active void_furnace_ui.service` -> `active`. `systemctl is-active void_furnace.timer` -> `inactive`. `tail -3 operator_overrides.jsonl` -> most recent row is `{\"action\":\"pause\",\"operator\":\"abero\",\"ts\":\"2026-05-30T09:48:00Z\",\"reason\":\"investigating coder loop\"}`. Substrate HEAD = `e1f7c2b`, matches master. capture.mjs writes flow.png, operator.png, health.png. Screenshots show: Flow page with the red banner `Factory paused by operator at 2026-05-30T09:48:00Z. Reason: investigating coder loop` above the title. Health page with the same red banner, status `Paused`, and the card now showing the `Resume factory` button. Operator page with NO banner (the Submit/Retro tabs render but render_pause_banner was not called) - a genuine missing-banner defect on a sub-page.",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 14, 15, 18, 19, 21, 22, 23, 24, 25, 28, 29]
+    }
+  ]
+}

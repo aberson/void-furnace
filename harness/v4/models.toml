@@ -1,0 +1,79 @@
+# harness/v4/models.toml -- ALL-LLAMACPP autonomous-default CANDIDATE (Phase OMR Step 7).
+#
+# Every role routes to a LOCAL llama.cpp backend (no OAuth token required).
+# Model IDs are the llama-swap aliases served at 127.0.0.1:8080 (see
+# scripts/llama_server/topology.toml): ``coder-30b`` (Qwen3-Coder-30B-A3B)
+# and ``general-35b`` (Qwen3.6-35B-A3B-IQ3_S).
+#
+# Winners from the diff-scored Phase OMR Step 6 bake-off (#190, 2026-06-06):
+#   judge=llamacpp/general-35b, zero-OAuth, substrate-live.
+#
+#   Role                  provider           model_id       bake-off mean
+#   ---------------       ----------------   -----------    -------------
+#   coder                 llamacpp_agentic   coder-30b      3.18 (vs 1.67)
+#   triage                llamacpp           general-35b    9.0
+#   validator_primary     llamacpp           general-35b    9.0
+#   validator_adversarial llamacpp           coder-30b      diversity (single-shot)
+#   retro                 llamacpp           general-35b    8.5
+#   replay                llamacpp           general-35b    4.5 (coarse suite)
+#
+# PROVIDER RULE: ONLY the coder uses llamacpp_agentic (tool-use loop).
+# Every other role -- including validator_adversarial -- uses single-shot
+# llamacpp (verdict/text output). validator_adversarial uses coder-30b for
+# model-family diversity vs the general-35b primary.
+#
+# v4 is NOT made CURRENT here -- v1/OAuth/paused stays live until an
+# operator runs ``harness checkout v4`` after the Step 16 soak proves the
+# all-llamacpp loop end-to-end.
+#
+# Flip prerequisites (NOT part of this step -- soak-gated):
+#   - injection regression gate on the open coder (Step 16)
+#   - coder no_diff tuning (Step 16/17)
+#   See documentation/open-model-runtime-plan.md §16 for the soak criteria.
+
+[roles.triage]
+provider = "llamacpp"
+model_id = "general-35b"
+
+[roles.coder]
+provider = "llamacpp_agentic"
+model_id = "coder-30b"
+
+[roles.validator_primary]
+provider = "llamacpp"
+model_id = "general-35b"
+
+[roles.validator_adversarial]
+provider = "llamacpp"
+model_id = "coder-30b"
+
+[roles.retro]
+provider = "llamacpp"
+model_id = "general-35b"
+
+[roles.replay]
+provider = "llamacpp"
+model_id = "general-35b"
+
+# Per-role params overrides.
+# temperature 0.0 keeps the agentic coder deterministic.
+# num_ctx / batch are threaded best-effort to llama-server (the server also
+# sets these at launch; the request-body values are advisory).
+# timeout_s on triage/retro: the FIRST tick cold-LOADS general-35b from disk
+# (~264s on this 8 GB-VRAM box) then infers; a coder->general cold-SWAP reloads
+# ~13 GB. The Step 6 bake-off measured this and used a 1200s per-invoke timeout
+# (its note: 180-360s is "too short for cold model-swap + large-prompt prefill").
+# The prior 360s here was mis-calibrated and timed triage out in the 2026-06-18
+# soak; 1200s matches the coder (coder.py CODER_TIMEOUT_S) + the proven bake-off.
+# The v1/OAuth path ignores these (anthropic_cli/ollama adapters never cold-swap).
+[roles.triage.params]
+timeout_s = 1200
+
+[roles.retro.params]
+timeout_s = 1200
+
+[roles.coder.params]
+temperature = 0.0
+max_tokens = 8192
+num_ctx = 16384
+batch = 2048

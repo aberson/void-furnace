@@ -1,0 +1,76 @@
+# llama-swap config -- NATIVE WINDOWS runtime (Phase CV Step 12, A1 migration).
+#
+# Mirrors scripts/llama_server/topology-config-b.toml (Config B) but for the
+# PREBUILT native-Windows `llama-server.exe` (ggml-org CUDA release), NOT the
+# WSL-side build. The factory keeps running in WSL2; this moves ONLY inference
+# onto native Windows so it never pays a VM-recycle model reload, a from-source
+# CUDA build, or 12 GB-vmmem contention. A1's value is RELIABILITY, not RAM.
+#
+# This file is a TEMPLATE. Two placeholders are substituted by
+# scripts/llama_server/windows/install-verify.ps1 (or hand-edited):
+#   __LLAMA_SERVER_EXE__  -> absolute NTFS path to llama-server.exe
+#                            (e.g. C:\void_furnace\llama\bin\llama-server.exe)
+#   __GGUF_PATH__         -> absolute NTFS path to the coder-30b GGUF
+#                            (e.g. C:\void_furnace\models\
+#                             Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf)
+#
+# NEVER point __GGUF_PATH__ at a \\wsl$ / \\wsl.localhost path: serving the
+# 13.8 GiB GGUF over the 9P bridge is catastrophically slow and re-introduces
+# exactly the cross-boundary contention A1 exists to remove. The GGUF MUST live
+# on a local NTFS drive. install-verify.ps1 rejects a \\wsl$ path.
+#
+# Schema mirrors the WSL generator (scripts/llama_server/llama_swap_config.py):
+#   - single model `coder-30b` (Config B: one resident brain for every role)
+#   - `--port ${PORT}` macro so llama-swap assigns a free backend port (never
+#     collides with llama-swap's own --listen :8080)
+#   - `proxy: http://localhost:${PORT}` (llama-swap's default-proxy form)
+#   - ttl: 0  (keep-resident: never auto-unload; Config B lifecycle_mode)
+#   - hooks.on_startup.preload: [coder-30b]  (load on boot -> first tick pays
+#     no load cost; Config B keep-resident intent)
+#
+# Config B params baked into `cmd` (verbatim from topology-config-b.toml):
+#   --jinja                       MANDATORY -- structured tool_calls. Without it
+#                                 llama-server returns ZERO tool_calls and the
+#                                 open-coder loop is dead. Never removed.
+#   --cache-type-k q8_0           q8_0 KV floor for tool-use. q4_* degrades
+#   --cache-type-v q8_0           tool-calling -- do NOT lower below q8_0.
+#   --ctx-size 16384
+#   --batch-size 2048
+#   --ubatch-size 512
+#   --n-gpu-layers -1             offload as many layers as fit
+#   --n-cpu-moe 24                MoE expert-offload to system RAM. 24 is the
+#                                 WSL-tuned start value; RE-TUNE on the Windows
+#                                 box -- native Windows exposes the FULL GPU VRAM
+#                                 (no vmmem split), so a LOWER n-cpu-moe (more
+#                                 experts on GPU) is likely optimal here. Lower
+#                                 it until VRAM headroom is tight, then back off.
+#   --parallel 1                  single deterministic request slot per tick
+#   --flash-attn on               value is mandatory in current llama.cpp
+#
+# Regenerate/edit note: unlike the WSL config (generated from the topology TOML
+# by `cli gen-swap-config`), this Windows config is hand-maintained -- keep it
+# in lockstep with topology-config-b.toml if Config B params change.
+
+healthCheckTimeout: 300
+models:
+  coder-30b:
+    cmd: >-
+      "__LLAMA_SERVER_EXE__"
+      --model "__GGUF_PATH__"
+      --port ${PORT}
+      --jinja
+      --cache-type-k q8_0
+      --cache-type-v q8_0
+      --ctx-size 16384
+      --batch-size 2048
+      --ubatch-size 512
+      --n-gpu-layers -1
+      --n-cpu-moe 24
+      --parallel 1
+      --flash-attn on
+    proxy: http://localhost:${PORT}
+    ttl: 0
+hooks:
+  on_startup:
+    preload:
+      - coder-30b

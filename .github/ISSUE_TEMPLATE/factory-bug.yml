@@ -1,0 +1,58 @@
+name: Factory bug
+description: Report misbehavior in the factory pipeline
+title: "factory-bug: <summary>"
+labels: ["bug"]
+body:
+  - type: input
+    id: factory-sha
+    attributes:
+      label: Factory version SHA
+      description: Run `git rev-parse HEAD` in /home/factory/void_furnace on the substrate.
+      placeholder: e.g., 1801246
+    validations:
+      required: true
+  - type: input
+    id: target-issue
+    attributes:
+      label: Target repo issue link
+      description: Link to the void_furnace_calc issue the factory was working on, if any.
+      placeholder: e.g., https://github.com/aberson/void_furnace_calc/issues/35
+    validations:
+      required: false
+  - type: dropdown
+    id: factory-label
+    attributes:
+      label: factory:* label at observation time
+      description: Which factory:* label was on the target issue when the bug surfaced?
+      options:
+        - "factory:triaging"
+        - "factory:accepted"
+        - "factory:in-progress"
+        - "factory:needs-review"
+        - "factory:approved"
+        - "factory:needs-fix"
+        - "factory:rejected"
+        - "factory:needs-human"
+        - "factory:paused"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / journalctl excerpt
+      placeholder: Output of `journalctl -fu void_furnace.service` around the failure
+      render: shell
+    validations:
+      required: false

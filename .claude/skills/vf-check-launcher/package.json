@@ -1,0 +1,13 @@
+{
+  "name": "vf-check-launcher",
+  "version": "1.0.0",
+  "description": "Playwright-driven screenshot + interactive-exercise harness for the void_furnace operator-launcher Streamlit app.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "capture": "node capture.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

@@ -1,0 +1,30 @@
+# harness/v1/models.toml -- Phase M default config (D10: Claude + DeepSeek adversarial)
+
+[roles.triage]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.coder]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.validator_primary]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+[roles.validator_adversarial]
+provider = "deepseek"
+model_id = "deepseek-chat"
+
+[roles.retro]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+[roles.replay]
+provider = "anthropic_cli"
+model_id = "claude-sonnet-4-6"
+
+# Optional per-role params override (omit block to use adapter defaults).
+[roles.coder.params]
+temperature = 0.0
+max_tokens = 8192

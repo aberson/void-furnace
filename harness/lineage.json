@@ -1,0 +1,70 @@
+{
+  "nodes": [
+    {
+      "version": "v0",
+      "origin": "backfill"
+    },
+    {
+      "version": "v1",
+      "origin": "manual"
+    },
+    {
+      "version": "v2",
+      "origin": "manual"
+    },
+    {
+      "version": "v3",
+      "origin": "manual"
+    },
+    {
+      "version": "v4",
+      "origin": "manual"
+    },
+    {
+      "version": "v5",
+      "origin": "manual"
+    }
+  ],
+  "edges": [
+    {
+      "from": "v0",
+      "to": "v1",
+      "harness_origin": "manual",
+      "improvement_title": "phase-m-multi-model-bootstrap",
+      "outcome": "promoted",
+      "ts": "2026-05-28T20:14:47+00:00"
+    },
+    {
+      "from": "v1",
+      "to": "v2",
+      "harness_origin": "manual",
+      "improvement_title": "phase-oss-step7-provisional-open-model-noncoder-roles",
+      "outcome": "created",
+      "ts": "2026-06-03T07:26:14+00:00"
+    },
+    {
+      "from": "v2",
+      "to": "v3",
+      "harness_origin": "manual",
+      "improvement_title": "phase-oss-step12-all-open-default",
+      "outcome": "created",
+      "ts": "2026-06-04T21:34:31+00:00"
+    },
+    {
+      "from": "v3",
+      "to": "v4",
+      "harness_origin": "manual",
+      "improvement_title": "phase-omr-step7-all-llamacpp-bakeoff-winners",
+      "outcome": "created",
+      "ts": "2026-06-06T00:00:00+00:00"
+    },
+    {
+      "from": "v4",
+      "to": "v5",
+      "harness_origin": "manual",
+      "improvement_title": "open-model-config-spike-config-b-coder30b-all-roles-single-critic",
+      "outcome": "created",
+      "ts": "2026-06-30T00:34:24+00:00"
+    }
+  ]
+}

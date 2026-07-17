@@ -1,0 +1,1306 @@
+- id: substrate-reset-target-dry
+  icon: 🏭
+  title: Reset target — preview
+  description: reset-target.sh --dry-run; shows planned issue closes + seed creates.
+  category: Cleanup & reset
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/reset-target.sh --dry-run
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: substrate-reset-target-real
+  icon: 🏭
+  title: Reset target — real
+  description: Force-pushes target master to seed commit + re-files seed issues. DESTRUCTIVE.
+  category: Cleanup & reset
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/reset-target.sh
+
+    '
+  keep_open: true
+  confirm: true
+  observability: substrate-state-change
+- id: substrate-big-red-button
+  icon: 🏭
+  title: Big Red Button (Shutdown)
+  description: Disables the factory timer, closes all open issues + PRs on the target repo (flow → 0), AND ends all open iterations
+    (each iteration-end fires its retro best-effort per Phase 1.8 R6). Does NOT refile seeds and does NOT force-push master.
+    DESTRUCTIVE.
+  category: Cleanup & reset
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/shutdown-factory.sh
+
+    '
+  keep_open: true
+  confirm: true
+  observability: substrate-state-change
+- id: substrate-big-red-button-dry
+  icon: 🏭
+  title: Big Red Button — preview
+  description: shutdown-factory.sh --dry-run. Lists which PRs/issues would close, which iterations would end, and confirms
+    the timer-disable plan. No mutations.
+  category: Cleanup & reset
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/shutdown-factory.sh --dry-run
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: clear-target-needs-human
+  icon: 🧹
+  title: Clear needs-human issues (target)
+  description: 'Deletes all OPEN factory:needs-human issues on aberson/void_furnace_calc
+    (test-escalation cleanup; clears the needs-human node on Flow). IRREVERSIBLE - deletes,
+    not closes. Scoped to needs-human only; leaves other states and PRs alone.'
+  category: Cleanup & reset
+  command: |
+    $repo = 'aberson/void_furnace_calc'
+    $issues = @(gh issue list --repo $repo --state open --label 'factory:needs-human' --json number,title | ConvertFrom-Json)
+    if ($issues.Count -eq 0) {{ Write-Host 'No open factory:needs-human issues to clear.' }}
+    else {{
+        Write-Host ('Deleting ' + $issues.Count + ' factory:needs-human issue(s) on ' + $repo + ':')
+        $issues.ForEach({{ Write-Host ('  deleting #' + $_.number + ' ' + $_.title); gh issue delete $_.number --repo $repo --yes }})
+        Write-Host 'Done. The needs-human node on the Flow page should now read 0.'
+    }}
+  keep_open: true
+  confirm: true
+  observability: flow
+- id: close-target-needs-human
+  icon: 🧹
+  title: Close needs-human issues (target)
+  description: 'Closes (does not delete) all OPEN factory:needs-human issues on aberson/void_furnace_calc.
+    Reversible; clears the needs-human node on Flow. The less-destructive sibling of the delete variant.'
+  category: Cleanup & reset
+  command: |
+    $repo = 'aberson/void_furnace_calc'
+    $issues = @(gh issue list --repo $repo --state open --label 'factory:needs-human' --json number,title | ConvertFrom-Json)
+    if ($issues.Count -eq 0) {{ Write-Host 'No open factory:needs-human issues to close.' }}
+    else {{
+        Write-Host ('Closing ' + $issues.Count + ' factory:needs-human issue(s) on ' + $repo + ':')
+        $issues.ForEach({{ Write-Host ('  closing #' + $_.number + ' ' + $_.title); gh issue close $_.number --repo $repo --comment 'Closed via launcher (needs-human cleanup).' }})
+        Write-Host 'Done. The needs-human node on the Flow page should now read 0.'
+    }}
+  keep_open: true
+  confirm: false
+  observability: flow
+- id: clear-target-rejected-pile
+  icon: 🧹
+  title: Clear rejected pile (target)
+  description: 'Removes the factory:rejected label from all CLOSED issues on aberson/void_furnace_calc
+    so they drop out of the Flow "Recently completed" view and the rejected node count. The issues stay
+    CLOSED in GitHub (audit preserved) - this only clears them from the factory board. Reversible (re-add
+    the label). Triage already closed these on REJECT, so this is the rejected-pile counterpart to the
+    needs-human cleanup buttons; the Big Red Button intentionally leaves the rejected pile alone.'
+  category: Cleanup & reset
+  command: |
+    $repo = 'aberson/void_furnace_calc'
+    $issues = @(gh issue list --repo $repo --state closed --label 'factory:rejected' --limit 200 --json number,title | ConvertFrom-Json)
+    if ($issues.Count -eq 0) {{ Write-Host 'No factory:rejected issues to clear.' }}
+    else {{
+        Write-Host ('Clearing factory:rejected from ' + $issues.Count + ' closed issue(s) on ' + $repo + ':')
+        $issues.ForEach({{ Write-Host ('  clearing #' + $_.number + ' ' + $_.title); gh issue edit $_.number --repo $repo --remove-label 'factory:rejected' }})
+        Write-Host 'Done. The rejected pile on the Flow page should now read 0 (issues remain CLOSED in GitHub).'
+    }}
+  keep_open: true
+  confirm: false
+  observability: flow
+- id: close-target-issue
+  icon: 🧹
+  title: Close issue (target + number)
+  description: 'Closes a single issue by number on the given repo (default aberson/void_furnace_calc).
+    Reversible.'
+  category: Cleanup & reset
+  command: |
+    gh issue close {number} --repo {repo} --comment 'Closed via launcher.'
+  keep_open: true
+  confirm: false
+  observability: flow
+  arguments:
+  - name: repo
+    hint: target repo (owner/repo)
+    default: aberson/void_furnace_calc
+  - name: number
+    hint: issue number to close
+- id: close-target-orphaned-prs
+  icon: 🧹
+  title: Close orphaned needs-review PRs (target)
+  description: 'Closes OPEN factory:needs-review PRs on aberson/void_furnace_calc whose linked issue is
+    closed or escalated to needs-human (the Bug B orphans). Leaves PRs with a live linked issue alone.
+    Reversible.'
+  category: Cleanup & reset
+  command: |
+    $repo = 'aberson/void_furnace_calc'
+    $prs = @(gh pr list --repo $repo --state open --label 'factory:needs-review' --json number,closingIssuesReferences | ConvertFrom-Json)
+    if ($prs.Count -eq 0) {{ Write-Host 'No open factory:needs-review PRs.' }}
+    else {{
+        $closed = 0
+        foreach ($pr in $prs) {{
+            $orphan = $false
+            $refs = @($pr.closingIssuesReferences)
+            if ($refs.Count -eq 0) {{ $orphan = $true }}
+            foreach ($ref in $refs) {{
+                $iss = gh issue view $ref.number --repo $repo --json state,labels | ConvertFrom-Json
+                $names = @($iss.labels.name)
+                if ($iss.state -eq 'CLOSED' -or ($names -contains 'factory:needs-human')) {{ $orphan = $true }}
+            }}
+            if ($orphan) {{
+                Write-Host ('  closing orphaned PR #' + $pr.number)
+                gh pr close $pr.number --repo $repo --comment 'Closed orphaned needs-review PR (linked issue closed/escalated).'
+                $closed++
+            }}
+        }}
+        Write-Host ('Closed ' + $closed + ' orphaned needs-review PR(s).')
+    }}
+  keep_open: true
+  confirm: false
+  observability: flow
+- id: timer-enable
+  icon: 🏭
+  title: Enable factory (On switch)
+  description: 'systemctl enable --now void_furnace.timer - the factory ON switch; starts the 30s tick loop (and survives a WSL2 bounce). Nothing moves through the factory until this is on.'
+  category: Run factory
+  command: 'wsl -d Ubuntu -u root -- systemctl enable --now void_furnace.timer
+
+    '
+  keep_open: true
+  confirm: false
+  observability: substrate-state-change
+- id: timer-tick-now
+  icon: 🏭
+  title: Seed one tick now
+  description: Fire void_furnace.service once (also seeds NextElapseUSecMonotonic — issue
+  category: Run factory
+  command: 'wsl -d Ubuntu -u root -- systemctl start void_furnace.service
+
+    '
+  keep_open: true
+  confirm: false
+  observability: flow
+- id: timer-pause
+  icon: 🏭
+  title: Pause factory
+  description: systemctl disable --now void_furnace.timer.
+  category: Run factory
+  command: 'wsl -d Ubuntu -u root -- systemctl disable --now void_furnace.timer
+
+    '
+  keep_open: true
+  confirm: true
+  observability: substrate-state-change
+- id: submit-issue-target
+  icon: 🏭
+  title: Submit issue — target
+  description: File a new issue on aberson/void_furnace_calc (auto-labeled factory:triaging).
+  category: Run factory
+  command: "$raw = [System.IO.File]::ReadAllText(\"{title_file}\", [System.Text.UTF8Encoding]::new($false))\n$title = if ($raw)\
+    \ {{ $raw.Trim() }} else {{ \"\" }}\ntry {{\n    if (-not $title) {{ Write-Error 'title cannot be empty'; exit 1 }}\n\
+    \    gh issue create --repo aberson/void_furnace_calc --title \"$title\" --body-file \"{body_file}\" --label factory:triaging\n\
+    }} finally {{\n    Remove-Item -Path \"{title_file}\",\"{body_file}\" -ErrorAction SilentlyContinue\n}}\n"
+  keep_open: true
+  confirm: false
+  observability: flow
+  arguments:
+  - name: title_file
+    hint: one-line issue title
+    to_tempfile: true
+  - name: body_file
+    hint: issue body (Markdown)
+    type: text_area
+    to_tempfile: true
+- id: uat-m5-3b-file-test-seed
+  icon: 🏭
+  title: File test seed (pre-filled)
+  description: M5 helper. Files a small docs-seed on void_furnace_calc with title+body pre-filled. Edit either field before
+    clicking Spawn if you want different content. Empty title still aborts with an exit-1 safety check — make sure both fields
+    show text.
+  category: Run factory
+  command: "$raw = [System.IO.File]::ReadAllText(\"{title_file}\", [System.Text.UTF8Encoding]::new($false))\n$title = if ($raw)\
+    \ {{ $raw.Trim() }} else {{ \"\" }}\ntry {{\n    if (-not $title) {{ Write-Error 'title cannot be empty'; exit 1 }}\n\
+    \    gh issue create --repo aberson/void_furnace_calc --title \"$title\" --body-file \"{body_file}\" --label factory:triaging\n\
+    }} finally {{\n    Remove-Item -Path \"{title_file}\",\"{body_file}\" -ErrorAction SilentlyContinue\n}}\n"
+  keep_open: true
+  confirm: false
+  observability: flow
+  arguments:
+  - name: title_file
+    hint: one-line issue title
+    default: 'test: strengthen HI-2 — divide-by-zero raises ValueError for negative, decimal, large dividends'
+    to_tempfile: true
+  - name: body_file
+    hint: issue body (Markdown)
+    default: 'Strengthen HI-2 test coverage. HI-2 (MISSION.md) requires that
+
+      `divide(a, 0)` and `divide(a, 0.0)` raise `ValueError` whose message
+
+      contains the lowercase substring "divide by zero". Existing tests
+
+      likely cover only simple positive-int dividends.
+
+
+      Add parametrized test cases for `void_furnace_calc.ops.divide` covering
+
+      these dividends with divisor `0` and `0.0`:
+
+
+      - `-5` (negative int)
+
+      - `0` (zero numerator)
+
+      - `Decimal(''1.5'')` (decimal string)
+
+      - `10**20` (large int)
+
+
+      Each should raise `ValueError` whose `str(exc)` contains "divide by zero"
+
+      (case-sensitive). Use `pytest.raises(ValueError, match="divide by zero")`.
+
+
+      **Cites HI-2** from MISSION.md.
+
+
+      Scope: test file additions only — no production code changes. Keep the
+
+      diff under 60 lines.
+
+      '
+    type: text_area
+    to_tempfile: true
+- id: iteration-current
+  icon: 🌀
+  title: Current iteration
+  description: void_furnace iteration current — shows open iteration_id + seed issues.
+  category: Iterations
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration current''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: iteration-aggregate
+  icon: 🌀
+  title: Aggregate iteration
+  description: void_furnace iteration aggregate {ID} — issues_processed, prs_merged, usd_signal, escalations.
+  category: Iterations
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration aggregate {ID}''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: ID
+    hint: iteration_id (integer)
+- id: iteration-score
+  icon: 🌀
+  title: Score iteration
+  description: void_furnace iteration score {ID} — runs all 5 gates + HI breakdown. Exit code maps to provisional/final/invalid.
+  category: Iterations
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration score {ID}''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: ID
+    hint: iteration_id (integer)
+- id: iteration-start
+  icon: 🌀
+  title: Start iteration
+  description: void_furnace iteration start <SEEDS> [--notes NOTES] — opens a fresh iteration window with the given seed issue
+    numbers (space-separated for multiple). NOTES is operator-supplied free text (e.g. 'M12-pilot-soak' or 'Gen-2-baseline').
+    A new iteration stamps the current factory_version + target_version + governance_sha at start time.
+  category: Iterations
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace iteration start {SEEDS} --notes {NOTES}'
+  keep_open: true
+  confirm: false
+  observability: health
+  arguments:
+  - name: SEEDS
+    hint: space-separated seed issue numbers on the target repo (e.g. 60 or '60 61 62')
+  - name: NOTES
+    hint: free-text label for this iteration window (e.g. M12-pilot-soak)
+- id: iteration-end
+  icon: 🌀
+  title: End iteration
+  description: void_furnace iteration end {ID} — closes the iteration so aggregate/score can run.
+  category: Iterations
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration end {ID}''
+
+    '
+  keep_open: true
+  confirm: true
+  observability: health
+  arguments:
+  - name: ID
+    hint: iteration_id (integer)
+- id: retro-start
+  icon: 🌀
+  title: Start retro — target
+  description: Spawn claude in a new window; type "/target-retro <target_path>" once the REPL loads. target_slug must match
+    ^[a-zA-Z0-9._-]+$ (GitHub repo-slug shape).
+  category: Iterations
+  command: "if (\"{target_slug}\" -notmatch '^[a-zA-Z0-9._-]+$') {{\n    Write-Error \"invalid target_slug: must match ^[a-zA-Z0-9._-]+\\\
+    $ (got '{target_slug}')\"\n    exit 1\n}}\nWrite-Host \"Once claude loads, type:\" -ForegroundColor Cyan\nWrite-Host \"\
+    \  /target-retro c:/Users/abero/dev/{target_slug}\" -ForegroundColor Yellow\nWrite-Host \"\"\nclaude\n"
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: target_slug
+    hint: target repo slug
+    default: void_furnace_calc
+    validate: ^[a-zA-Z0-9._-]+$
+- id: gh-issues-open-target
+  icon: 🐙
+  title: List open issues — target
+  description: Open issues on aberson/void_furnace_calc with labels.
+  category: GitHub
+  command: 'gh -R aberson/void_furnace_calc issue list --state open --json number,title,labels -q ''.[] | "\(.number) [\([.labels[].name]
+    | join(",")) ] \(.title)"''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: gh-issues-open-factory
+  icon: 🐙
+  title: List open issues — factory
+  description: Open issues on aberson/void_furnace (the factory repo itself).
+  category: GitHub
+  command: 'gh -R aberson/void_furnace issue list --state open
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: gh-issue-view-target
+  icon: 🐙
+  title: View target issue
+  description: Open issue {N} on void_furnace_calc with comments.
+  category: GitHub
+  command: 'gh issue view {N} -R aberson/void_furnace_calc --comments
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: N
+    hint: issue number
+- id: gh-pr-list-target
+  icon: 🐙
+  title: List target PRs
+  description: Open PRs on aberson/void_furnace_calc.
+  category: GitHub
+  command: 'gh -R aberson/void_furnace_calc pr list --state open
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: gh-run-list-target
+  icon: 🐙
+  title: CI runs — target
+  description: Recent CI runs on aberson/void_furnace_calc.
+  category: GitHub
+  command: 'gh -R aberson/void_furnace_calc run list --limit 15
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: substrate-deploy-check
+  icon: 🚢
+  title: Pre-flight check substrate
+  description: deploy.sh --check-only (no mutation).
+  category: Deploy & UI
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/deploy.sh --check-only
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: substrate-deploy
+  icon: 🚢
+  title: Deploy master to substrate
+  description: Real deploy. Pulls master, uv sync, refreshes systemd units.
+  category: Deploy & UI
+  command: 'wsl -d Ubuntu -u root -- bash /home/factory/void_furnace/scripts/deploy.sh
+
+    '
+  keep_open: true
+  confirm: true
+  observability: substrate-state-change
+- id: ui-restart
+  icon: 🚢
+  title: Restart operator UI
+  description: systemctl restart void_furnace_ui.service (after deploy).
+  category: Deploy & UI
+  command: 'wsl -d Ubuntu -u root -- systemctl restart void_furnace_ui.service
+
+    '
+  keep_open: true
+  confirm: false
+  observability: substrate-state-change
+- id: ui-open-browser
+  icon: 🚢
+  title: Open operator UI in browser
+  description: Start-Process http://127.0.0.1:8502 — opens the Streamlit UI.
+  category: Deploy & UI
+  command: 'Start-Process http://127.0.0.1:8502
+
+    '
+  keep_open: false
+  confirm: false
+  observability: none-by-design
+- id: ui-open-model-dialog
+  icon: 🚢
+  title: Open Model Dialog page
+  description: Start-Process http://127.0.0.1:8502/ModelDialog — turn-by-turn model
+    conversation per role (deploy + restart UI first).
+  category: Deploy & UI
+  command: 'Start-Process http://127.0.0.1:8502/ModelDialog
+
+    '
+  keep_open: false
+  confirm: false
+  observability: none-by-design
+- id: logs-factory-tail
+  icon: 📡
+  title: Tail factory logs (keep-alive)
+  description: journalctl -fu void_furnace.service. Keep open as the WSL-idle keep-alive (#32).
+  category: Diagnostics
+  command: 'wsl -d Ubuntu -- journalctl -fu void_furnace.service
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: logs-ui-tail
+  icon: 📡
+  title: Tail UI logs
+  description: journalctl -fu void_furnace_ui.service.
+  category: Diagnostics
+  command: 'wsl -d Ubuntu -- journalctl -fu void_furnace_ui.service
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: logs-factory-last-100
+  icon: 📡
+  title: Last 100 factory log lines
+  description: journalctl -u void_furnace.service -n 100 --no-pager.
+  category: Diagnostics
+  command: 'wsl -d Ubuntu -- journalctl -u void_furnace.service -n 100 --no-pager
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: timer-next
+  icon: 📡
+  title: Next scheduled tick
+  description: systemctl list-timers void_furnace.timer --no-pager.
+  category: Diagnostics
+  command: 'wsl -d Ubuntu -u root -- systemctl list-timers void_furnace.timer --no-pager
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: substrate-git-head
+  icon: 📡
+  title: Substrate HEAD
+  description: What commit is the substrate deployed at?
+  category: Diagnostics
+  command: 'wsl -d Ubuntu -u factory -- bash -lc ''cd /home/factory/void_furnace && git log --oneline -1''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: verify-the-ui-process-is-healthy
+  icon: 📡
+  title: Verify the UI process is healthy
+  description: systemctl status of void_furnace_ui.service (no pager).
+  category: Diagnostics
+  command: wsl -d Ubuntu -u root -- systemctl status void_furnace_ui.service --no-pager
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: check-uptime
+  icon: 📡
+  title: check — uptime
+  description: Checks on the amount of time it's been up.
+  category: Diagnostics
+  command: wsl -d Ubuntu -u root -- systemctl status void_furnace_ui.service --no-pager | Select-String "Active:"
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: t1-1-doctor
+  icon: 📡
+  title: Doctor — substrate preflight
+  description: void_furnace doctor as the factory user with /etc/void_furnace/secrets.env loaded. Checks claude OAuth, gh
+    PAT, sqlite, disk-free. Pass = exit 0. If this fails, STOP — fix auth/disk before firing a tick.
+  category: Diagnostics
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace doctor < /dev/null'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: t1-2-target-flow
+  icon: 📡
+  title: Target flow snapshot
+  description: Lists open issues + PRs on aberson/void_furnace_calc. Used to predict tick behavior — if anything is at factory:triaging/planning/coding/critiquing
+    or there is an open PR, the tick is NOT a noop and will spawn coder/critic (still a valid Tier 1 run, just heavier). If
+    quiescent, the next tick should be a fast noop.
+  category: Diagnostics
+  command: $r = gh -R aberson/void_furnace_calc issue list --state open --json number,title,labels | ConvertFrom-Json; if
+    (($r | Measure-Object).Count -eq 0) {{ Write-Host '(no open issues)' }} else {{ foreach ($i in $r) {{ "ISSUE $($i.number)
+    [$($i.labels.name -join ',')] $($i.title)" }} }}; Write-Host '---'; gh -R aberson/void_furnace_calc pr list --state open
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: t1-3-status-baseline
+  icon: 📡
+  title: Factory status snapshot
+  description: void_furnace status — prints open issues + last 5 ticks + today usd_signal. Record the top tick row (its timestamp
+    + exit code). T1.6 reruns this and you confirm a NEW row appeared on top.
+  category: Diagnostics
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace status'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: diag-ollama-user-path
+  icon: 🦙
+  title: Diagnose ollama on your user PATH
+  description: 'Is the ollama binary installed at all? Probes the operator''s WSL user PATH. PASS = prints /path/to/ollama
+    + ollama version X.Y.Z. FAIL = prints "ollama: NOT FOUND on user PATH" (binary is not installed anywhere — install via
+    https://ollama.com first).'
+  category: Local models
+  command: 'wsl -d Ubuntu -- bash -lc ''command -v ollama && ollama --version || echo "ollama: NOT FOUND on user PATH"'''
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: diag-ollama-factory-path
+  icon: 🦙
+  title: Diagnose ollama on factory user PATH (systemd-run env)
+  description: Is the ollama binary reachable from the factory user under the same systemd-run env that production retro +
+    the m9 smoke use? PASS = prints /path/to/ollama + version. FAIL = "NOT-FOUND-on-factory-systemd-run-PATH" — even if the
+    user-PATH probe finds it, factory under systemd-run starts with a minimal PATH; fix via symlink to /usr/local/bin/ollama
+    or by editing the production EnvironmentFile to set PATH. (Marker text is hyphenated to dodge a PowerShell-to-wsl quote-conversion
+    crash that the original colon+parens version triggered.)
+  category: Local models
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet bash -lc 'command -v
+    ollama && ollama --version || echo NOT-FOUND-on-factory-systemd-run-PATH'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: substrate-ollama-pull
+  icon: 🦙
+  title: Substrate ollama pull
+  description: 'ollama pull <MODEL> on substrate. Hits local daemon at 127.0.0.1:11434; downloads the model under the ollama
+    system user (system-wide store at /usr/share/ollama/.ollama/models/). Any user (including factory under systemd-run) sees
+    it via the daemon. Common args: llama3.1:8b (retro role default in v1), mistral:7b, qwen2.5-coder:7b. PASS = "success"
+    line at the end of the progress display.'
+  category: Local models
+  command: wsl -d Ubuntu -u root -- ollama pull {MODEL}
+  keep_open: true
+  confirm: false
+  observability: substrate-state-change
+  arguments:
+  - name: MODEL
+    hint: ollama model tag to pull (e.g. llama3.1:8b)
+- id: diag-ollama-list
+  icon: 🦙
+  title: Diagnose ollama models on substrate
+  description: Lists ollama models pulled to the substrate (talks to the local daemon). Shows NAME / SIZE / MODIFIED columns.
+    Use when M.2 smoke or a benchmark fails on "model not found" to distinguish "binary missing" from "model not pulled yet".
+    PASS = expected model name + size appears in the table.
+  category: Local models
+  command: wsl -d Ubuntu -- bash -lc 'ollama list'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: diag-ollama-service-status
+  icon: 🦙
+  title: Diagnose ollama service active
+  description: 'systemctl is-active ollama.service. PASS = prints "active". FAIL = ollama daemon is down (binary may still
+    be installed; daemon may have crashed or never been started). Restart via: wsl -d Ubuntu -u root -- systemctl restart
+    ollama. Mirrors the M.7 pattern for void_furnace.timer.'
+  category: Local models
+  command: wsl -d Ubuntu -u root -- systemctl is-active ollama.service
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: m-3-benchmark-triage-canonical
+  icon: ⚖️
+  title: 'Benchmark: triage (Claude + DeepSeek)'
+  description: Canonical M11 benchmark invocation. Triage role, 2 candidate models (claude-sonnet-4-6 + deepseek-chat), 1
+    judge (claude-sonnet-4-6), suite harness/benchmarks/triage.yaml. Output goes to harness/_tmp/benchmark-<ts>/{report.md,scores.jsonl}.
+    Estimated cost ~$0.20-$0.50 per run. PASS = report.md has 3 sections + 20 rows + per-judge column populated.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace benchmark --role triage --models anthropic_cli/claude-sonnet-4-6,deepseek/deepseek-chat
+    --judges anthropic_cli/claude-sonnet-4-6 --suite harness/benchmarks/triage.yaml'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+- id: m-3-benchmark-triage-claude-ollama
+  icon: ⚖️
+  title: 'Benchmark: triage (Claude + Ollama)'
+  description: 'Anthropic + local-Ollama variant of M.3. Use when DEEPSEEK_API_KEY is not configured (issue #116) or when
+    comparing cloud vs local routing. Triage role, 2 candidate models (claude-sonnet-4-6 + ollama llama3.1:8b), 1 judge (claude-sonnet-4-6),
+    suite harness/benchmarks/triage.yaml. Ollama calls are zero-cost so estimated ~$0.10-$0.25 per run (half of canonical
+    M.3). PASS = report.md has 3 sections + 20 rows + per-judge column populated + scores.jsonl has rows with source=anthropic_cli
+    AND source=ollama. Cold-start caveat: if ollama 60s timeout fires, pre-warm via the diag-ollama-list catalog entry then
+    re-run within the 5-min keep-alive window.'
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace benchmark --role triage --models anthropic_cli/claude-sonnet-4-6,ollama/llama3.1:8b
+    --judges anthropic_cli/claude-sonnet-4-6 --suite harness/benchmarks/triage.yaml'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+- id: m-4-harness-create
+  icon: ⚖️
+  title: Harness — create from parent
+  description: void_furnace harness create --from <PARENT> clones the parent harness into vN+1 + appends a lineage edge tagged
+    outcome=created. Does NOT auto-checkout — operator must M.5 checkout to activate. Use before editing prompts/models.toml
+    in the new version.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness create --from {PARENT}'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: PARENT
+    hint: parent version to clone from (e.g. v1)
+- id: m-4b-edit-prompt-marker
+  icon: ⚖️
+  title: Harness — add prompt marker
+  description: Inserts a top-line "# <VERSION>-marker" comment into harness/<VERSION>/prompts/<ROLE>.md. Use after M.4 to
+    give the new harness a visible diff vs the parent so subsequent ticks under the new version are recognizable in logs and
+    lineage. PASS = file modified (verify via M.6 harness show — prompts.<ROLE> sha256 changes). ROLE is typically triage
+    (lowest token, fastest A/B feedback); coder/critic/retro also valid.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- bash -lc 'sed -i ''1i# {VERSION}-marker'' /home/factory/void_furnace/harness/{VERSION}/prompts/{ROLE}.md
+    && chown factory:factory /home/factory/void_furnace/harness/{VERSION}/prompts/{ROLE}.md && echo MARKER-INSERTED-{VERSION}-{ROLE}
+    && head -3 /home/factory/void_furnace/harness/{VERSION}/prompts/{ROLE}.md'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: VERSION
+    hint: harness version to modify (e.g. v2)
+  - name: ROLE
+    hint: prompt role to mark (triage / coder / critic / retro)
+- id: m-5-harness-checkout
+  icon: ⚖️
+  title: Harness — checkout version
+  description: Updates harness/CURRENT to <VERSION>. Takes effect on the NEXT factory tick (per D12 - no per-tick cache).
+    Use to switch which harness the substrate runs under. Rollback via re-checkout of prior version.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness checkout {VERSION}'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: VERSION
+    hint: harness version to make active (e.g. v2)
+- id: m-6-harness-show
+  icon: ⚖️
+  title: Harness — show manifest
+  description: Prints <VERSION> manifest fields (version/parent/git_sha/timestamp/fingerprint) + models.toml (per-role assignments)
+    + per-role prompt sha256 hashes. Use to inspect active harness or verify a fresh fork.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness show {VERSION}'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: VERSION
+    hint: harness version to inspect (e.g. v1)
+- id: m-6b-harness-compare-dry-run
+  icon: ⚖️
+  title: Harness — compare A/B (dry-run)
+  description: M10 compare CLI dry-run. Plans which seeds run under which version against which target-repo, without spawning
+    ticks or mutating CURRENT. Exercises the M10 safety gate (rejects production target by strict slug-shape validation +
+    casefold compare). For a real comparison, point TARGET_REPO at a dedicated test repo and drop --dry-run from the command
+    (real run requires the test repo to actually exist on GitHub). Per the operator-pinned Manual UAT M2 step 3 procedure.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness compare {VA} {VB} --seeds {SEEDS} --target-repo
+    {TARGET_REPO} --dry-run'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: VA
+    hint: harness vA to compare (e.g. v1)
+  - name: VB
+    hint: harness vB to compare (e.g. v2)
+  - name: SEEDS
+    hint: seed issue numbers, comma-separated (e.g. 49 or 49,50)
+  - name: TARGET_REPO
+    hint: dedicated test target slug, e.g. aberson/void_furnace_calc_test — NOT production
+- id: m-7-soak-timer-active
+  icon: ⚖️
+  title: Soak — timer active check
+  description: systemctl is-active void_furnace.timer. Confirms the production tick timer is running. PASS = prints "active".
+    FAIL = timer is disabled/masked/inactive; substrate is not running ticks. Run before M.8 + soak begins.
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- systemctl is-active void_furnace.timer
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: m-8-soak-tail-journal
+  icon: ⚖️
+  title: Soak — tail factory journal
+  description: 'journalctl -fu void_furnace.service follow mode. Open BEFORE soak begins; watch ticks fire live for 6+ hours.
+    Ctrl-C to close. PASS during soak: ticks fire every 10 min, no Python tracebacks, no subprocess_runner.envelope_parse_failed,
+    no local_model_unavailable. Cluster of provider errors or mid-iteration adversarial-critic blocks gets noted in the soak
+    report.'
+  category: Harness & benchmarks
+  command: wsl -d Ubuntu -u root -- bash -lc 'journalctl -fu void_furnace.service'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: autoresearch-propose
+  icon: 🧬
+  title: Run autoresearch propose
+  description: Triggers one autoresearch propose cycle (Phase N N4 mutation proposer + N5 promotion gate). The proposer drafts
+    a candidate harness mutation, runs the M11 benchmark + M10 compare under it, and the gate decides PROMOTE / DEFER / REJECT.
+    Outcomes are recorded as an Improvement at harness/improvements/<id>.md with a lineage edge. Operator-triggered only at
+    v1 (no autonomous cadence). Acquires the autoresearch lock for the cycle duration; factory ticks skip while held.
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch propose'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+- id: autoresearch-approve
+  icon: 🧬
+  title: Approve autoresearch proposal
+  description: Force-PROMOTE a DEFERRED proposal by its ULID. The CLI re-runs the gate-check forced-PROMOTE path; the harness
+    is updated (new vN+1 created + CURRENT advanced) and the Improvement record's outcome field is appended with the operator
+    approval. proposal_id must match the Crockford base32 ULID shape (26 chars, [0-9A-Z]). Use autoresearch-status to list
+    DEFERRED proposal ids.
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch approve {proposal_id}'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: proposal_id
+    hint: proposal ULID (26 chars, Crockford base32; from autoresearch-status)
+    validate: ^[0-9A-Z]{26}$
+- id: autoresearch-reject
+  icon: 🧬
+  title: Reject autoresearch proposal
+  description: Mark a DEFERRED proposal as rejected. The Improvement record's outcome field is appended with the operator-
+    supplied reason; a lineage edge tagged outcome=rejected is written. proposal_id must match the Crockford base32 ULID shape
+    (26 chars, [0-9A-Z]); reason is free-text rationale stored verbatim in the record.
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch reject {proposal_id} --reason "{reason}"'
+  keep_open: true
+  confirm: false
+  observability: filesystem
+  arguments:
+  - name: proposal_id
+    hint: proposal ULID (26 chars, Crockford base32; from autoresearch-status)
+    validate: ^[0-9A-Z]{26}$
+  - name: reason
+    hint: free-text rejection rationale (stored verbatim in the Improvement record)
+    type: text_area
+- id: autoresearch-pause
+  icon: 🧬
+  title: Pause autoresearch
+  description: Sets the autoresearch_lock row to holder=operator-paused. Subsequent autoresearch propose cycles return REJECT(operator-paused)
+    until autoresearch-resume clears the lock. Factory ticks are NOT paused by this (the autoresearch lock only blocks ticks
+    while held by holder=autoresearch during an active cycle).
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch pause'
+  keep_open: true
+  confirm: false
+  observability: health
+- id: autoresearch-resume
+  icon: 🧬
+  title: Resume autoresearch
+  description: Clears the autoresearch_lock row (when holder=operator-paused). Subsequent autoresearch-propose cycles run
+    normally. Use after autoresearch-pause, or to clear a stale lock left by a crashed propose cycle (operator workaround
+    pending RN7 fix; see plan §6).
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch resume'
+  keep_open: true
+  confirm: false
+  observability: health
+- id: autoresearch-status
+  icon: 🧬
+  title: Autoresearch status
+  description: Prints current autoresearch state — paused/active flag, today daily $ spent vs $5/day cap, count of DEFERRED
+    proposals awaiting operator review, and the most-recent proposal ULIDs (use these as args to autoresearch-approve or autoresearch-reject).
+    Cheap; safe to run frequently.
+  category: Autoresearch
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace autoresearch status'
+  keep_open: true
+  confirm: false
+  observability: health
+- id: triage-judge-run
+  icon: ⚖️
+  title: Run triage judge
+  description: Sweeps the factory:needs-human queue and classifies each escalation into false_reject / mis_scope / genuine,
+    then ROUTES it - mis_scope posts an operator re-scope comment on the issue, false_reject files a self-improvement backlog
+    finding that feeds the autoresearch proposer, and genuine is left for you. Idempotent - re-running only triages issues
+    not yet seen at their current head, so it's cheap to repeat. The verdict (bucket + confidence + one-line reasoning) then
+    shows on the Flow page detail view for each needs-human issue.
+  category: Triage judge
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace triage-judge run'
+  keep_open: true
+  confirm: false
+  observability: flow
+- id: oss-soak-0-oauth-backup
+  icon: 💾
+  title: 'OAuth — backup known-good (before soak)'
+  description: 'Phase OSS Step 13 soak helper. Copies the current OAuth-present
+    secrets.env to secrets.env.preSoak (mode 0600, root-only) so "OAuth — restore
+    known-good" (oss-soak-1) has something to restore from. Run THIS FIRST, before
+    "OAuth — unset for soak" (oss-soak-2). Idempotent (overwrites any prior backup).
+    PASS: returns with no error.'
+  category: Phase OSS soak
+  observability: substrate-state-change
+  command: 'wsl -d Ubuntu -u root -- install -m 0600 /etc/void_furnace/secrets.env /etc/void_furnace/secrets.env.preSoak'
+  keep_open: true
+  confirm: true
+- id: oss-soak-1-oauth-restore
+  icon: 🔑
+  title: 'OAuth — restore known-good (soak OFF)'
+  description: 'Phase OSS Step 13 soak helper. Restores the OAuth-present known-good
+    secrets.env from the .preSoak backup created by "OAuth — backup known-good"
+    (oss-soak-0) — run that FIRST or this has nothing to restore. Run this BEFORE the
+    deploy (so deploy.sh''s final doctor passes) and AFTER the soak (mandatory restore).
+    PASS: returns with no error; verify with the Doctor button (OAuth check should PASS).'
+  category: Phase OSS soak
+  observability: substrate-state-change
+  command: 'wsl -d Ubuntu -u root -- cp /etc/void_furnace/secrets.env.preSoak /etc/void_furnace/secrets.env'
+  keep_open: true
+  confirm: true
+- id: oss-soak-2-oauth-unset
+  icon: 🔒
+  title: 'OAuth — unset for soak (zero-OAuth)'
+  description: 'Phase OSS Step 13 soak helper. Comments out CLAUDE_CODE_OAUTH_TOKEN
+    in secrets.env so the soak proves the loop runs with zero OAuth. Idempotent (never
+    double-comments). PASS: run Doctor afterward — its OAuth check SHOULD FAIL; that
+    failure is the intended zero-OAuth soak precondition, not a problem.'
+  category: Phase OSS soak
+  observability: substrate-state-change
+  # '[[:space:]]*' before '=' is functionally identical to a bare '=' here (secrets.env
+  # has no space before '='); it exists only so the public-snapshot secret scanner does
+  # not false-positive on 'CLAUDE_CODE_OAUTH_TOKEN=' -- there is NO token value in this
+  # command, it only comments the line out. Do not simplify it back to a bare '='.
+  command: 'wsl -d Ubuntu -u root -- sed -i ''/^[[:space:]]*CLAUDE_CODE_OAUTH_TOKEN[[:space:]]*=/s/^/#/'' /etc/void_furnace/secrets.env'
+  keep_open: true
+  confirm: true
+- id: oss-soak-3-routing-check
+  icon: 🧭
+  title: 'Soak — model-routing check (provider per role)'
+  description: 'Phase OSS-F soak evidence (v4). Greps the factory journal for per-role
+    model resolution. PASS = the recent role lines show provider=llamacpp / llamacpp_agentic
+    (general-35b / coder-30b), no anthropic_cli. Cross-check the Flow page transparency
+    table. (Quoting-robust rewrite: single-token grep, no spaced/quoted pattern that PS
+    strips en route to wsl.)'
+  category: Phase OSS soak
+  observability: subprocess-output
+  command: 'wsl -d Ubuntu -- bash -lc ''journalctl --no-pager -u void_furnace.service | grep model_resolved | tail -n 25'''
+  keep_open: true
+  confirm: false
+- id: oss-soak-4-cost-rows
+  icon: 💰
+  title: 'Soak — cost ledger provider rows'
+  description: 'Phase OSS-F soak evidence (v4). Dumps the last 12 raw rows of
+    /var/lib/void_furnace/telemetry/cost_ledger.jsonl. PASS = recent (today) rows show
+    provider=llamacpp / llamacpp_agentic with usd_signal 0.0 and NO anthropic_cli. (Raw
+    JSON: the launcher placeholder parser choked on the old python {..} one-liner, so this
+    is a brace-free dump -- eyeball provider + usd_signal per row.)'
+  category: Phase OSS soak
+  observability: subprocess-output
+  command: 'wsl -d Ubuntu -u factory -- bash -lc ''tail -n 12 /var/lib/void_furnace/telemetry/cost_ledger.jsonl'''
+  keep_open: true
+  confirm: false
+- id: omr-s15-harness-v4
+  icon: 🦙
+  title: 'Step 15 — Checkout harness v4'
+  description: 'Switches CURRENT to v4 (all-llamacpp). Takes effect on the NEXT tick.
+    Run BEFORE enabling the factory for the smoke. Always follow with
+    "Step 15 — Restore harness v1" when done (pass or fail).'
+  category: Phase OMR Step 15 smoke
+  observability: filesystem
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness checkout v4'
+  keep_open: true
+  confirm: true
+- id: omr-s15-harness-v4-verify
+  icon: 🦙
+  title: 'Step 15 — Verify harness v4 manifest'
+  description: 'Prints v4 manifest + per-role model assignments. PASS = all roles show
+    provider=llamacpp or llamacpp_agentic with the bake-off winners
+    (coder→llamacpp_agentic/coder-30b; non-coder→llamacpp/general-35b). Run before
+    checkout to confirm the config is correct, and after to confirm the switch took.'
+  category: Phase OMR Step 15 smoke
+  observability: subprocess-output
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness show v4'
+  keep_open: true
+  confirm: false
+- id: ossf-harness-v5
+  icon: 🦙
+  title: 'OSS-F flip — Checkout harness v5 (Config B)'
+  description: 'Switches CURRENT to v5 (Config B: coder-30b for EVERY role, single-critic).
+    The open-runtime flip target that retires v4 (no cold-swap). Takes effect on the NEXT
+    tick. Run BEFORE the v5 re-soak (OSS-F Step 3). Restore with "Restore harness v1" when
+    done (pass or fail). Requires harness/v5 to be DEPLOYED first (land to master + deploy).'
+  category: Phase OSS-F flip (Config B v5)
+  observability: filesystem
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness checkout v5'
+  keep_open: true
+  confirm: true
+- id: ossf-harness-v5-verify
+  icon: 🦙
+  title: 'OSS-F flip — Verify harness v5 manifest (Config B)'
+  description: 'Prints v5 manifest + per-role model assignments. PASS = ALL roles show
+    coder-30b (coder via llamacpp_agentic; triage/validator/retro/replay via llamacpp) and
+    a single unified validator slot (no split primary/adversarial). Run before checkout to
+    confirm the config, and after to confirm the switch took.'
+  category: Phase OSS-F flip (Config B v5)
+  observability: subprocess-output
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness show v5'
+  keep_open: true
+  confirm: false
+- id: omr-s15-routing-check
+  icon: 🔭
+  title: 'Step 15 — Routing check (llamacpp?)'
+  description: 'Greps the factory journal for model-resolution and fallback events.
+    PASS = every harness.model_resolved line shows provider=llamacpp or llamacpp_agentic
+    with harness_version=v4; no harness.current.fallback lines; no anthropic_cli entries
+    from the current smoke run. FAIL = fallback or anthropic_cli appears — checkout may
+    not have taken effect or the loader fell back to defaults.'
+  category: Phase OMR Step 15 smoke
+  observability: subprocess-output
+  command: '$lines = wsl -d Ubuntu -- journalctl --no-pager -u void_furnace.service -n 500; $lines | Where-Object {{ $_ -match ''harness.model_resolved|harness.current.fallback|anthropic_cli'' }} | Select-Object -Last 30'
+  keep_open: true
+  confirm: false
+- id: omr-s15-cost-check
+  icon: 💰
+  title: 'Step 15 — Cost ledger (usd=0 llamacpp?)'
+  description: 'Tails cost_ledger.jsonl and prints role / provider / usd for the last
+    40 rows. PASS = llamacpp and llamacpp_agentic rows with usd_signal=0.0; no
+    anthropic_cli rows from the current smoke run. FAIL = nonzero usd or anthropic_cli
+    in the recent rows.'
+  category: Phase OMR Step 15 smoke
+  observability: subprocess-output
+  command: '(wsl -d Ubuntu -u root -- tail -n 40 /var/lib/void_furnace/telemetry/cost_ledger.jsonl) | Where-Object {{ $_.Trim() -ne '''' }} | ForEach-Object {{ try {{ $j = $_ | ConvertFrom-Json; "$($j.role)  $($j.provider)  usd=$($j.usd_signal)" }} catch {{}} }}'
+  keep_open: true
+  confirm: false
+- id: omr-s15-pr-check
+  icon: 🔭
+  title: 'Step 15 — PR on target? (non-empty diff?)'
+  description: 'Lists open PRs on the target repo. PASS = at least one factory:needs-review
+    PR appears (factory opens a PR only when the coder wrote a non-empty diff). FAIL = no PRs
+    despite a completed coder tick — Lever-4 no_diff mode. If FAIL, check the coder transcript:
+    wsl -d Ubuntu -- ls /var/lib/void_furnace/runs/<run_id>/transcripts/'
+  category: Phase OMR Step 15 smoke
+  observability: subprocess-output
+  command: 'gh -R aberson/void_furnace_calc pr list --state open'
+  keep_open: true
+  confirm: false
+- id: omr-s15-harness-restore-v1
+  icon: 🔑
+  title: 'Step 15 — Restore harness v1 (post-smoke)'
+  description: 'Post-smoke mandatory restore: switches CURRENT back to v1/OAuth. Run
+    whether the smoke passed or failed, before re-enabling the factory or walking away.
+    Takes effect on the next tick.'
+  category: Phase OMR Step 15 smoke
+  observability: filesystem
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness checkout v1'
+  keep_open: true
+  confirm: true
+- id: iteration-report-latest
+  icon: 📋
+  title: Iteration report (latest)
+  description: Generates an iteration-report-<id>.md for the most-recent iteration. Writes file to /home/factory/void_furnace/ and prints the path.
+  category: Iteration report
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration report''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: filesystem
+- id: iteration-report-select
+  icon: 📋
+  title: Iteration report (select)
+  description: Lists all iterations (id, started_at, n_issues, status) so the operator can choose which one to report on. After noting the ID, run Iteration report (latest) or add --id N manually.
+  category: Iteration report
+  command: 'wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env
+    bash -lc ''cd /home/factory/void_furnace && uv run void_furnace iteration report --list''
+
+    '
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: fp8a-1-verify-v5
+  icon: 🧬
+  title: 'A1: Verify v5 profile (declared 1-judge)'
+  description: 'Phase FP #238 smoke, Half A. Prints the v5 (local-only) manifest + profile block + per-role assignments, and runs the drift guard on inspection. PASS = ALL roles coder-30b (coder via llamacpp_agentic; others via llamacpp) and a SINGLE unified validator slot (no split primary/adversarial) -- judge_count 1. FAIL = a VF_PROFILE_DRIFT ValueError prints; stop and fix the v5 manifest.'
+  category: 'Phase FP #238 smoke - Half A (v5 local-only)'
+  observability: subprocess-output
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness show v5'
+  keep_open: true
+  confirm: false
+- id: fp8a-2-seed-tick
+  icon: 🏭
+  title: 'A2: Seed one tick (v5)'
+  description: 'Phase FP #238 smoke, Half A. Fires void_furnace.service once under the current harness (v5). PASS = exits without error. Best evidence needs a target factory:needs-review PR so the tick exercises the VALIDATE step (the judge-panel evidence A3/A4 read). Timer stays paused -- this is a single controlled tick.'
+  category: 'Phase FP #238 smoke - Half A (v5 local-only)'
+  observability: flow
+  command: wsl -d Ubuntu -u root -- systemctl start void_furnace.service
+  keep_open: true
+  confirm: false
+- id: fp8a-3-judge-panel
+  icon: 💰
+  title: 'A3: Judge panel + per-role dispatch (expect v5: 1 local judge)'
+  description: 'Phase FP #238 smoke, Half A -- v5 RUNTIME evidence (cost ledger; works for any profile). Prints role / provider / model_id / usd for the last 60 ledger rows. PASS after the v5 tick = every role provider=llamacpp / llamacpp_agentic (coder-30b) with a SINGLE validator row and usd=0.0 (1 judge, local). FAIL = a split primary/adversarial pair, or a Claude / DeepSeek row -- the local-only profile did not drive dispatch.'
+  category: 'Phase FP #238 smoke - Half A (v5 local-only)'
+  observability: subprocess-output
+  command: (wsl -d Ubuntu -u root -- tail -n 60 /var/lib/void_furnace/telemetry/cost_ledger.jsonl) | Where-Object {{ $_.Trim() -ne '' }} | ForEach-Object {{ try {{ $j = $_ | ConvertFrom-Json; "$($j.role)  $($j.provider)  $($j.model_id)  usd=$($j.usd_signal)" }} catch {{}} }}
+  keep_open: true
+  confirm: false
+- id: fp8a-4-routing-v5
+  icon: 🔭
+  title: 'A4: v5 routing check (journal model_resolved)'
+  description: 'Phase FP #238 smoke, Half A -- v5 override-routing confirmation. Greps the journal for harness.model_resolved lines under harness_version=v5. PASS = every role line shows provider=llamacpp / llamacpp_agentic + harness_version=v5. (This log fires for v5 because v5 OVERRIDES the workflow defaults; v1 intentionally emits none -- see Half B.) FAIL = a role routes to Claude/DeepSeek, or a harness.current.fallback line appears.'
+  category: 'Phase FP #238 smoke - Half A (v5 local-only)'
+  observability: subprocess-output
+  command: wsl -d Ubuntu -- journalctl --no-pager -u void_furnace.service -n 500 | Where-Object {{ $_ -match 'model_resolved' -and $_ -match 'harness_version=v5' }} | Select-Object -Last 30
+  keep_open: true
+  confirm: false
+- id: fp8b-1-oauth-restore
+  icon: 🔑
+  title: 'B1: Restore OAuth (known-good)'
+  description: 'Phase FP #238 smoke, Half B -- PREREQ. Restores the OAuth-present secrets.env from the .preSoak backup (v1 needs Claude; the substrate ran the v5 soak with OAuth unset). Requires a secrets.env.preSoak backup to exist (from ''OAuth -- backup known-good''); if none, re-add CLAUDE_CODE_OAUTH_TOKEN to secrets.env manually. Verify with B2 before firing the v1 tick.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: substrate-state-change
+  command: wsl -d Ubuntu -u root -- cp /etc/void_furnace/secrets.env.preSoak /etc/void_furnace/secrets.env
+  keep_open: true
+  confirm: true
+- id: fp8b-2-doctor
+  icon: 📡
+  title: 'B2: Doctor preflight (OAuth effect test)'
+  description: 'Phase FP #238 smoke, Half B. Runs void_furnace doctor as the factory user with secrets loaded -- an effect test that OAuth actually works. Uses stdin < /dev/null so the claude check does not trip the systemd-run --pipe "no stdin data received in 3s" artifact (a FALSE claude=fail with a valid token). PASS = exit 0 with claude=ok. Do NOT proceed to the v1 checkout/tick until this passes.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: subprocess-output
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env bash -lc 'cd /home/factory/void_furnace && uv run void_furnace doctor < /dev/null'
+  keep_open: true
+  confirm: false
+- id: fp8b-3-checkout-v1
+  icon: 🔄
+  title: 'B3: Checkout harness v1'
+  description: 'Phase FP #238 smoke, Half B. Points CURRENT at v1 (robust: Claude primary + DeepSeek adversarial). Takes effect on the next tick. This also leaves the substrate on the v1/OAuth bridge where production belongs after the smoke.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: filesystem
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness checkout v1'
+  keep_open: true
+  confirm: true
+- id: fp8b-4-verify-v1
+  icon: 🧬
+  title: 'B4: Verify v1 profile (declared 2-judge) + drift guard'
+  description: 'Phase FP #238 smoke, Half B. Prints the v1 (robust) manifest + profile block + per-role assignments, and runs the drift guard on inspection. PASS = the validate judge panel shows TWO judges (validator_primary=Claude + validator_adversarial=DeepSeek) and NO VF_PROFILE_DRIFT error. FAIL = a VF_PROFILE_DRIFT ValueError prints; stop and fix the v1 manifest.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: subprocess-output
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env bash -lc 'cd /home/factory/void_furnace && uv run void_furnace harness show v1'
+  keep_open: true
+  confirm: false
+- id: fp8b-5-seed-tick
+  icon: 🏭
+  title: 'B5: Seed one tick (v1)'
+  description: 'Phase FP #238 smoke, Half B. Fires void_furnace.service once under v1. PASS = exits without error. Best evidence needs a target factory:needs-review PR so the tick exercises the VALIDATE step (2-judge evidence B6 reads).'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: flow
+  command: wsl -d Ubuntu -u root -- systemctl start void_furnace.service
+  keep_open: true
+  confirm: false
+- id: fp8b-6-judge-panel
+  icon: 💰
+  title: 'B6: Judge panel + per-role dispatch (expect v1: 2 paid judges)'
+  description: 'Phase FP #238 smoke, Half B -- v1 RUNTIME evidence (cost ledger). This is the judge-count evidence harness.model_resolved CANNOT give for v1 (v1 == the hardcoded fallback constants, so the override-log is suppressed by design). Prints role / provider / model_id / usd for the last 60 ledger rows. PASS after the v1 tick = every role provider=anthropic_cli (Claude) EXCEPT one deepseek row at validate (validator_primary + validator_adversarial = 2 judges, nonzero usd). FAIL = only one validate judge, or a role on an open model.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: subprocess-output
+  command: (wsl -d Ubuntu -u root -- tail -n 60 /var/lib/void_furnace/telemetry/cost_ledger.jsonl) | Where-Object {{ $_.Trim() -ne '' }} | ForEach-Object {{ try {{ $j = $_ | ConvertFrom-Json; "$($j.role)  $($j.provider)  $($j.model_id)  usd=$($j.usd_signal)" }} catch {{}} }}
+  keep_open: true
+  confirm: false
+- id: fp8b-7-drift-guard
+  icon: 🛡
+  title: 'B7: Drift-guard clean (both ticks)'
+  description: 'Phase FP #238 smoke, Half B -- FINAL cross-cutting gate (covers both the v5 and v1 ticks). Greps the journal for the drift-guard code VF_PROFILE_DRIFT and the harness.current.fallback marker. PASS = ZERO matching lines (no declared-vs-actual profile drift; no silent fallback to the hardcoded defaults). FAIL = any line prints -- the routing evidence from A3/A4/B6 is suspect until resolved. Record the A1/B4 declared panels + A3/B6 ledger rows + this clean result on issue #238.'
+  category: 'Phase FP #238 smoke - Half B (v1 robust)'
+  observability: subprocess-output
+  command: wsl -d Ubuntu -- journalctl --no-pager -u void_furnace.service -n 500 | Where-Object {{ $_ -match 'VF_PROFILE_DRIFT|harness.current.fallback' }} | Select-Object -Last 30
+  keep_open: true
+  confirm: false
+- id: rg-bench-deterministic
+  icon: ⚖️
+  title: 'RG bench: deterministic (offline baseline)'
+  description: 'Phase RG Step 1 (#251). Runs the zero-model deterministic classifier (path C) over the labeled set on the substrate (the real state.db adds history-derived cases beyond the 4 canonical + 4 authored). No llama-server and no OAuth needed. PASS = prints the accuracy table + the "Accuracy: N / M" line; the 4 canonical cases score 4/4. This is the offline baseline the local/claude judges are scored against. Deploy the harness first (Deploy master to substrate).'
+  category: Phase RG readiness bench
+  command: wsl -d Ubuntu -u factory -- bash -lc 'cd /home/factory/void_furnace && uv run python -m scripts.readiness_bench --judge deterministic'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: rg-bench-local-coder30b
+  icon: ⚖️
+  title: 'RG bench: local coder-30b (path B)'
+  description: 'Phase RG Step 1 (#251). Few-shot local judge = coder-30b via llama-server (credential-free, zero OAuth). REQUIRES llama-server up with coder-30b (the v5 keep-resident model). Investigation 02 showed coder-30b as a ZERO-SHOT judge scored 0/4 (mode-collapsed); this measures whether the harness few-shot prompt lifts it. PASS = prints the accuracy table -- read the "Accuracy: N / M" line + confusion. Deploy first; ensure llama-server is up.'
+  category: Phase RG readiness bench
+  command: wsl -d Ubuntu -u factory -- bash -lc 'cd /home/factory/void_furnace && uv run python -m scripts.readiness_bench --judge local --model coder-30b'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: rg-bench-local-model
+  icon: ⚖️
+  title: 'RG bench: local {MODEL} (path B, other models)'
+  description: 'Phase RG Step 1 (#251). Same local few-shot judge with a parameterized model id -- use for a general-instruct model (e.g. general-35b). NOTE: under v5/Config-B the active llama-swap topology serves ONLY coder-30b; general-35b must be present in the active llama-swap config (the v4 topology or a bench config) or the run fails toward safe (all INTRACTABLE) and simply scores poorly. Credential-free (no OAuth). PASS = accuracy table for the chosen model.'
+  category: Phase RG readiness bench
+  command: wsl -d Ubuntu -u factory -- bash -lc 'cd /home/factory/void_furnace && uv run python -m scripts.readiness_bench --judge local --model {MODEL}'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+  arguments:
+  - name: MODEL
+    hint: llama-swap model id (e.g. general-35b -- must be in the active llama-swap config)
+    validate: ^[a-zA-Z0-9._:-]+$
+- id: rg-bench-claude-ceiling
+  icon: 💰
+  title: 'RG bench: Claude ceiling (path A, costs OAuth)'
+  description: 'Phase RG Step 1 (#251). Runs the Claude/Opus feasibility judge (the 4/4 ceiling from Investigation 02) via systemd-run + EnvironmentFile so the OAuth token in /etc/void_furnace/secrets.env is loaded WITHOUT exposing it to the shell. Costs a few small prompts. REQUIRES a valid CLAUDE_CODE_OAUTH_TOKEN in secrets.env -- if the zero-OAuth soak removed it, restore it first. This is the fallback path (hybrid Claude intake) if no local path (B/C) clears the bar. PASS = accuracy table; expect the highest accuracy of the four.'
+  category: Phase RG readiness bench
+  command: wsl -d Ubuntu -u root -- systemd-run --uid=factory --gid=factory --pipe --collect --quiet -p EnvironmentFile=/etc/void_furnace/secrets.env bash -lc 'cd /home/factory/void_furnace && uv run python -m scripts.readiness_bench --judge claude'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-tail-journal
+  icon: 📡
+  title: 'Soak — tail journal (keeps VM awake)'
+  description: 'journalctl -fu void_furnace.service follow mode. THE keep-alive: leave this window
+    open and the WSL VM stays awake so the 30s tick timer keeps firing (WSL idle-pause otherwise
+    freezes the soak). Also streams every tick live -- watch action=triage then action=readiness then
+    action=implement. Ctrl-C to close. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u root -- bash -lc 'journalctl -fu void_furnace.service'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-snapshot
+  icon: 🧭
+  title: 'Soak — status snapshot (one shot)'
+  description: 'One-shot dump of the whole soak state -- readiness verdicts per issue, enrichment
+    count, service state, and the timer schedule. Read-only. Does NOT keep the VM awake (use the
+    tail-journal button for that). Click any time to see where the soak stands.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u root -- bash -lc 'echo ==VERDICTS==; sqlite3 /var/lib/void_furnace/state/state.db "SELECT issue_number, bucket FROM readiness_verdicts ORDER BY issue_number;"; echo ==ENRICHMENTS==; sqlite3 /var/lib/void_furnace/state/state.db "SELECT count(*) FROM readiness_enrichments;"; echo ==SERVICE==; systemctl is-active void_furnace.service; systemctl list-timers void_furnace.timer --no-pager'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-verdicts
+  icon: 🧭
+  title: 'Soak — readiness verdicts'
+  description: 'Every readiness-gate verdict recorded this run (issue, bucket, reasoning), newest
+    issue last. TRACTABLE=admitted to the coder; ENRICHABLE=spec enriched; INTRACTABLE/BLOCKED=escalated
+    to needs-human. Empty until the gate runs (VF_READINESS_GATE=1). Read-only.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u root -- bash -lc 'sqlite3 /var/lib/void_furnace/state/state.db "SELECT issue_number, bucket, reasoning FROM readiness_verdicts ORDER BY issue_number;"'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-enrichments
+  icon: 🧭
+  title: 'Soak — enrichments applied'
+  description: 'Issues the readiness gate has spec-enriched (appended the annotation clause), with
+    timestamp. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u root -- bash -lc 'sqlite3 /var/lib/void_furnace/state/state.db "SELECT issue_number, recorded_at FROM readiness_enrichments ORDER BY issue_number;"'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-target-issues
+  icon: 🧭
+  title: 'Target — issue states'
+  description: 'gh issue list on the target repo (all states) with factory:* labels. Watch seeds move
+    triaging -> accepted -> in-progress, and ui/identity -> needs-human. Runs Windows-side gh (no
+    substrate). Read-only.'
+  category: 'Soak & status (read-only)'
+  command: gh issue list --repo aberson/void_furnace_calc --state all --limit 15
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-target-prs
+  icon: 🧭
+  title: 'Target — PRs'
+  description: 'gh pr list on the target repo (all states). A MERGED factory PR on a seed = an
+    auto-merge (the flip-gate signal). Windows-side gh. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: gh pr list --repo aberson/void_furnace_calc --state all --limit 10
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-timer
+  icon: 🧭
+  title: 'Soak — timer & service state'
+  description: 'Is the tick timer armed and is a tick running right now? Shows the timer schedule +
+    is-active for the service and the timer. If LAST is stale and NEXT keeps sliding, the VM idled --
+    open the tail-journal button to hold it awake. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u root -- bash -lc 'systemctl list-timers void_furnace.timer --no-pager; echo -n svc=; systemctl is-active void_furnace.service; echo -n timer=; systemctl is-active void_furnace.timer'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-deployed
+  icon: 🧭
+  title: 'Substrate — deployed version'
+  description: 'What the substrate is actually running -- deployed HEAD, harness CURRENT (v1=OAuth,
+    v5=Config-B open), and the merged service Environment (look for VF_READINESS_GATE=1 to confirm the
+    gate is armed). Runs git as the factory owner. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: wsl -d Ubuntu -u factory -- bash -lc 'cd /home/factory/void_furnace && echo -n HEAD=; git rev-parse --short HEAD; echo -n harness=; cat harness/CURRENT; echo gate-env=; systemctl show void_furnace.service -p Environment'
+  keep_open: true
+  confirm: false
+  observability: subprocess-output
+- id: soak-status-factory-ci
+  icon: 🧭
+  title: 'Factory CI status (master)'
+  description: 'gh run list for the factory repo master branch -- green/red of the last few CI runs.
+    Windows-side gh. Read-only.'
+  category: 'Soak & status (read-only)'
+  command: gh run list --repo aberson/void_furnace --branch master --limit 5
+  keep_open: true
+  confirm: false
+  observability: subprocess-output

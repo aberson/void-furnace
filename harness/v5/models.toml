@@ -1,0 +1,96 @@
+# harness/v5/models.toml -- Config B (open-model-config spike): coder-30b for EVERY role.
+#
+# Single judge brain, no second model -> ZERO cold-swaps on the 8 GB-VRAM box
+# (the v4 coder-30b<->general-35b swap was the source of the health-check 500s,
+# ~7-min loads, and spurious needs-human escalations -- Config C in the spike).
+# Single-critic: the unified [roles.validator] slot (no adversarial second
+# model), matching the v0 rollback shape but on the open coder-30b rather than
+# Claude. resolve_validator_slots() treats a unified `validator` slot (with no
+# `validator_primary`) as single-critic mode.
+#
+# Chosen over Config A (coder-30b + a small resident model) after the offline
+# replay spike: the candidate small model (Llama-3.2-3B Q4_K_M) over-passed
+# gate-RED PRs (Metric 1 = 5/13, bar 0) and rubber-stamped triage (80/80
+# ACCEPT). See documentation/open-model-config-spike-results.md.
+#
+# NOT made CURRENT here -- operator runs `harness checkout v5` after a soak.
+# coder uses llamacpp_agentic (tool-use loop); every other role uses single-shot
+# llamacpp (verdict/text output). Model id `coder-30b` is the llama-swap alias
+# served at 127.0.0.1:8080 (see scripts/llama_server/topology-config-b.toml).
+
+[roles.triage]
+provider = "llamacpp"
+model_id = "coder-30b"
+
+[roles.coder]
+provider = "llamacpp_agentic"
+model_id = "coder-30b"
+
+[roles.validator]
+provider = "llamacpp"
+model_id = "coder-30b"
+
+[roles.retro]
+provider = "llamacpp"
+model_id = "coder-30b"
+
+[roles.replay]
+provider = "llamacpp"
+model_id = "coder-30b"
+
+# --- A1 (native-Windows inference) endpoint override -----------------------
+# Phase CV Step 12 (A1 migration). TODAY every role resolves the DEFAULT
+# 127.0.0.1:8080 endpoint -> the WSL-side llama-swap. The commented `endpoint =`
+# lines below are INERT: with them commented, the LIVE WSL path is UNCHANGED.
+#
+# To move inference onto native Windows (scripts/llama_server/windows/), set an
+# `endpoint =` param on EACH role in Step 12. The adapter reads `endpoint`/
+# `base_url` FIRST, before host/port (src/void_furnace/models/llamacpp.py
+# _resolve_endpoint, :144-173): `endpoint = "http://HOST:8080"` resolves to
+# "http://HOST:8080/v1/chat/completions".
+#
+# The endpoint is the WINDOWS HOST as seen FROM the WSL factory (NOT 127.0.0.1
+# under default NAT -- that resolves to the WSL guest, not Windows):
+#   - WSL2 NAT (default):   http://<windows-host-ip>:8080  where <windows-host-ip>
+#       is the WSL default gateway:
+#         ip route show default | awk '{print $3}'
+#       (== the nameserver in /etc/resolv.conf on most setups). Pair with
+#       llama-swap --listen 0.0.0.0:8080 on Windows (llama-swap-task.xml default)
+#       so the host IP is reachable from the WSL guest.
+#       FIREWALL: under NAT this ALSO commonly needs an inbound Windows Defender
+#       Firewall allow rule for TCP 8080 on the vEthernet (WSL) interface (even
+#       with --listen 0.0.0.0) -- the #1 connection-refused/timeout cause. e.g.
+#       New-NetFirewallRule -DisplayName 'void_furnace llama-swap' -Direction
+#       Inbound -Action Allow -Protocol TCP -LocalPort 8080.
+#   - WSL2 mirrored net:    http://127.0.0.1:8080  (loopback is shared; then
+#       llama-swap can --listen 127.0.0.1:8080).
+#
+# Step 12: uncomment the matching line in EACH role's params (fill the real IP)
+# AFTER install-verify.ps1's tool_calls gate passes; then stop the WSL
+# llama-swap. Every role points at the SAME server (Config B: one coder-30b).
+# Example IP shown is illustrative -- derive the real one on the box.
+
+# Per-role params. timeout_s=1200 matches v4 (cold load + large-prompt prefill
+# headroom on this box). temperature 0.0 keeps the agentic coder deterministic.
+[roles.triage.params]
+timeout_s = 1200
+# endpoint = "http://172.20.16.1:8080"   # A1 Step 12: Windows host IP from WSL
+
+[roles.retro.params]
+timeout_s = 1200
+# endpoint = "http://172.20.16.1:8080"   # A1 Step 12: Windows host IP from WSL
+
+[roles.coder.params]
+temperature = 0.0
+max_tokens = 8192
+num_ctx = 16384
+batch = 2048
+# endpoint = "http://172.20.16.1:8080"   # A1 Step 12: Windows host IP from WSL
+
+# validator + replay have no active params today. Uncomment the whole block for
+# each in Step 12 (A1) to point them at the Windows server too:
+# [roles.validator.params]
+# endpoint = "http://172.20.16.1:8080"   # A1 Step 12: Windows host IP from WSL
+#
+# [roles.replay.params]
+# endpoint = "http://172.20.16.1:8080"   # A1 Step 12: Windows host IP from WSL

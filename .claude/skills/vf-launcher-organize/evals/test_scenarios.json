@@ -1,0 +1,27 @@
+{
+  "skill": "vf-launcher-organize",
+  "version": "1.0",
+  "scenarios": [
+    {
+      "id": "scenario_1",
+      "name": "Full maintenance pass — split, removals, hygiene, validate, commit",
+      "description": "Primary flow: catalog.yaml has drifted. One category exceeds 12 entries (needs split), two stale uat- entries need flagging, one entry has a missing confirm: true, and one new category needs an icon. Tests the full 6-step pipeline.",
+      "context": "Command: /vf-launcher-organize\n\ncatalog.yaml state:\n- Category 'Run factory' has 14 entries (exceeds ~12 limit, mixes concerns)\n- Entries: 'uat-phase4-smoke-test' and 'uat-phase3-mlu-check' (completed phase one-offs)\n- Entry 'force-reset-factory' has confirm: false (irreversible operation)\n- Entry 'monitor-tick' description says '10-min tick' but cadence changed to 5-min\n- One new entry uses PowerShell command with single braces: 'echo {name}' (no matching arguments entry)\n- A new category 'Diagnostics' created (no icon yet in _CATEGORY_ICONS)\n\nExpected behavior:\n1. Survey: dump all entries grouped by category with id, confirm, observability, title\n2. Categories: propose split of 'Run factory' into two sub-categories (operate-controls + cleanup-reset)\n3. Removals: FLAG uat-phase4-smoke-test and uat-phase3-mlu-check as candidates; do NOT auto-delete\n4. Hygiene: flag confirm: false on force-reset-factory; flag stale '10-min tick'; flag single brace in 'echo {name}'; add wiki bullets for new/edited entries\n5. Add icon for 'Diagnostics' in app.py _CATEGORY_ICONS\n6. Validate: run pytest; per-entry validate on changed entries\n7. Commit: scoped to catalog.yaml + app.py (icon changed) + launcher-commands.md",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 15]
+    },
+    {
+      "id": "scenario_2",
+      "name": "--dry-run: print findings without applying",
+      "description": "Edge case: --dry-run flag. Skill should report all findings (splits, removals, hygiene issues) but apply no changes to any file and make no commit.",
+      "context": "Command: /vf-launcher-organize --dry-run\n\ncatalog.yaml state (same as scenario_1):\n- 'Run factory' category has 14 entries\n- 2 stale uat- entries\n- 'force-reset-factory' has confirm: false\n- 'monitor-tick' has stale description\n\nExpected behavior:\n- Print survey output\n- Print all findings: split recommendation for 'Run factory', flagged removal candidates, confirm issue, stale description\n- Apply NO changes to catalog.yaml, app.py, or launcher-commands.md\n- No git commit made\n- Output clearly labeled as dry-run / preview",
+      "expected_assertions": [1, 5, 14]
+    },
+    {
+      "id": "scenario_3",
+      "name": "Singleton category merge and wiki sync",
+      "description": "Edge case: a singleton category with 1 entry should be merged into the nearest sibling. Tests merge rule and that the wiki bullet format is correct for any moved/renamed entry.",
+      "context": "Command: /vf-launcher-organize\n\ncatalog.yaml state:\n- Category 'Misc' has exactly 1 entry: id='vf-archive-logs', title='Archive logs'\n- All other categories have 2+ entries\n- documentation/wiki/launcher-commands.md has no bullet for 'vf-archive-logs'\n\nExpected behavior:\n1. Survey: 'Misc (1)' is visible in the survey\n2. Categories: merge 'Misc' singleton into nearest sibling category (e.g., 'Maintenance')\n3. Category reassignment: only the `category:` line is edited for vf-archive-logs, not a full YAML rewrite\n4. Wiki sync: add bullet '- **Archive logs** (`vf-archive-logs`) — <explanation>' to launcher-commands.md\n5. Validate + commit",
+      "expected_assertions": [2, 3, 6, 10, 11, 13]
+    }
+  ]
+}

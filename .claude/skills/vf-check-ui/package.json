@@ -1,0 +1,13 @@
+{
+  "name": "vf-check-ui",
+  "version": "1.0.0",
+  "description": "Playwright-driven screenshot + interactive-exercise harness for the void_furnace operator UI.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "capture": "node capture.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

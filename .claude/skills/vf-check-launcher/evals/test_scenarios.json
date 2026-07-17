@@ -1,0 +1,27 @@
+{
+  "skill": "vf-check-launcher",
+  "version": "1.0",
+  "scenarios": [
+    {
+      "id": "scenario_1",
+      "name": "Healthy full-state capture, one WARN",
+      "description": "Main path: launcher is up, all four states captured, three OK and one WARN (run-args entry missing a placeholder). Exercises the standard Step 4 report with the full verdict vocabulary and a populated Issues cell.",
+      "context": "Operator runs `/vf-check-launcher` with no flags. The PowerShell probe `Invoke-WebRequest http://127.0.0.1:8503` returns StatusCode 200. catalog.yaml has 22 entries (22 lines matching `^- id:`). capture.mjs writes four PNGs under .ui-check-evidence/2026-05-30T1410/: launcher-default.png, launcher-filtered.png, launcher-run-args.png, launcher-add-form.png. On review: default shows sidebar title `operator-launcher`, count `22 commands`, all 22 rows in file order, sticky header present — clean. filtered (search `substrate`) narrows to 7 rows and the caption reads `7 of 22 commands` — clean. run-args opens the run panel for `gh-issue-view-target`; the args form renders the `N` text input but its placeholder is empty (the arg hint did not populate). add-form shows a blank Add form with Save + Cancel and NO Delete button — clean.",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 30, 31]
+    },
+    {
+      "id": "scenario_2",
+      "name": "Launcher down — probe fails",
+      "description": "Edge path: the Step 1 probe returns `down`, so no screenshots can be captured. Tests that the report surfaces the not-running state and points to run-launcher.ps1 instead of fabricating per-state verdicts. Conditional/anti-pattern assertions dominate.",
+      "context": "Operator runs `/vf-check-launcher`. The PowerShell probe `try { (Invoke-WebRequest http://127.0.0.1:8503 -UseBasicParsing -TimeoutSec 2).StatusCode } catch { \"down\" }` returns `down`. A re-probe after ~5s still returns `down`. capture.mjs is never run; the .ui-check-evidence directory has no PNGs for this run. The launcher window's last lines show a catalog.yaml syntax error stack trace.",
+      "expected_assertions": [1, 3, 22, 24, 25, 29, 30]
+    },
+    {
+      "id": "scenario_3",
+      "name": "Subset capture via --states, BROKEN add-form regression",
+      "description": "Conditional path: only two states captured via `--states default,add-form`, and the add-form has regressed to show a Delete button (the entry-is-None branch broke). Tests subset-table fidelity (no rows for uncaptured states), BROKEN verdict usage, and the add-form Delete anti-pattern.",
+      "context": "Operator runs `/vf-check-launcher --states default,add-form`. Probe returns 200. catalog.yaml has 22 entries. capture.mjs --states default,add-form writes exactly two PNGs: launcher-default.png and launcher-add-form.png (no filtered or run-args captures). On review: default is clean (title `operator-launcher`, 22 rows, sticky header, count `22 of 22 commands`). add-form: the blank Add form renders Save + Cancel but ALSO renders a `Delete this command` button — the `_render_edit_form` entry-is-None branch regressed, so Delete appears on an Add form with no target.",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 19, 20, 23, 24, 25, 26, 30, 31]
+    }
+  ]
+}

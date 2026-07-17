@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# POSIX shim for the fake ollama fixture used by run_role_local tests.
+# Forwards all args to fake_ollama.py via the system python.
+set -eu
+DIR="$(cd "$(dirname "$0")" && pwd)"
+exec python3 "$DIR/fake_ollama.py" "$@"

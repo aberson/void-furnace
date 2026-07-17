@@ -1,0 +1,22 @@
+[Unit]
+Description=void_furnace tick scheduler (every 30 s)
+Documentation=https://github.com/aberson/void_furnace
+
+[Timer]
+# Fire 30 seconds after boot, then every 30 seconds from the last activation.
+# OnBootSec covers the WSL2 case where the distro is starting fresh.
+# 30s keeps the gap between actions short (snappy flow) while staying clear of
+# gh API rate-limit pressure that a sub-10s rate would create; a long action
+# (coder ~20 min) absorbs the intervening firings since the oneshot unit is
+# active + the per-target lock serializes — extra ticks are harmless no-ops.
+OnBootSec=30s
+OnUnitActiveSec=30s
+# Persistent=true: if the host was suspended/down across a fire-time, fire ASAP on resume
+# instead of waiting for the next 10-min window. Critical for WSL2 where the distro can
+# go idle (vmIdleTimeout, though we set =-1 in .wslconfig as a defense-in-depth).
+Persistent=true
+Unit=void_furnace.service
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

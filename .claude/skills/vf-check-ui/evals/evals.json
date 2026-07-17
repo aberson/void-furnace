@@ -1,0 +1,241 @@
+{
+  "skill": "vf-check-ui",
+  "version": "1.0",
+  "description": "True/false evaluation for the vf-check-ui skill. Side-effect skill: assertions anchor on the durable TEXT report artifact (Step 4 factory-state line + UI-HEAD line + per-page Status/Issues table + tier verdict), NOT on screenshots or live app state.",
+  "passing_threshold": "27/29",
+  "categories": [
+    {
+      "name": "Step 4 report structure",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The report output contains a `**Factory state:**` line naming exactly one tier (one of T0, T1, T2, T3, or T4) followed by a parenthetical description.",
+          "source": "SKILL.md, lines 86-90",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 2,
+          "statement": "The report output contains a `**UI HEAD:**` line reporting a commit SHA and a `(matches master? yes|no)` parenthetical.",
+          "source": "SKILL.md, lines 90-91",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "The report contains a markdown table whose header columns are exactly `Page | Status | Issues`.",
+          "source": "SKILL.md, lines 92-93",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "Every table row's Status cell is exactly one of `OK`, `WARN`, or `BROKEN` (no other status tokens).",
+          "source": "SKILL.md, lines 95-100",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 5,
+          "statement": "Each captured page named in the table includes its evidence filename in backticks (e.g. `flow.png`, `operator.png`, `health.png`) in the Page cell.",
+          "source": "SKILL.md, lines 73-75, 95-97",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Tier detection (Step 1)",
+      "evals": [
+        {
+          "id": 6,
+          "statement": "The reported tier is consistent with the probed signals: if the factory-state description says the timer is `active` with no recent pause row, the tier is T1; if timer `inactive` with a most-recent `action=pause` ledger row, the tier is T2.",
+          "source": "SKILL.md, lines 49-58",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "If the UI service probe (`systemctl is-active void_furnace_ui.service`) is reported as inactive/failed, the output declares tier T0 and does NOT include captured-screenshot per-page review rows.",
+          "source": "SKILL.md, lines 53, 59",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 8,
+          "statement": "When tier T0 is declared, the output includes the journalctl tail (the `journalctl -fu void_furnace_ui.service` output) and stops, rather than proceeding to capture.",
+          "source": "SKILL.md, line 59",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 9,
+          "statement": "When the timer is `active` but the ledger's latest row is `action=pause` (more recent than any resume), the output declares tier T4 (state mismatch / D6), not T1 and not T2.",
+          "source": "SKILL.md, lines 57-58, 173-179",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 10,
+          "statement": "When the timer is `inactive` and NO ledger row exists (paused via CLI), the output declares tier T3, not T2.",
+          "source": "SKILL.md, lines 56, 165-171",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Tier-specific review verdicts",
+      "evals": [
+        {
+          "id": 11,
+          "statement": "In a T1 (Running) report, the per-page findings assert the pause banner is ABSENT on all three pages; no row claims a pause banner is expected or present under T1.",
+          "source": "SKILL.md, lines 145-149, 154-159",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 12,
+          "statement": "In a T1 report, the Flow page finding checks the sidebar reads `Flow` (NOT `app`) and the Flow body is the dataframe + selectbox (NOT the old cheat-sheet bullet list).",
+          "source": "SKILL.md, lines 146, 149",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 13,
+          "statement": "In a T1 report, the Health page finding checks the Pause/Resume card shows the `Pause factory` button (NOT `Resume factory`).",
+          "source": "SKILL.md, line 148",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 14,
+          "statement": "In a T2 (Paused via UI) report, the finding asserts the red `st.error` pause banner is present on ALL 3 pages (Flow, Operator, Health), citing the all-pages contract.",
+          "source": "SKILL.md, lines 157-162",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 15,
+          "statement": "In a T2 report, the finding asserts Health's card and the banner agree on the paused boolean (Health shows `Paused` + `Resume factory`); a card-vs-banner disagreement is flagged as a bug.",
+          "source": "SKILL.md, lines 158, 163",
+          "defect_type": "internal-inconsistency",
+          "result": null
+        },
+        {
+          "id": 16,
+          "statement": "In a T3 (Paused via CLI) report, the expected banner text is the fallback `(no JSONL record found - paused via CLI)` shape, and a normal `by <operator>` banner shape is flagged as wrong.",
+          "source": "SKILL.md, lines 169-171",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 17,
+          "statement": "In a T4 (state mismatch) report, the expected banner is the yellow `st.warning` mismatch banner; rendering no banner (Running) or the red Paused banner is flagged as a failure.",
+          "source": "SKILL.md, lines 177-179",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Anti-patterns and issue diagnosis",
+      "evals": [
+        {
+          "id": 18,
+          "statement": "Any page flagged `WARN` or `BROKEN` is accompanied by a description of the issue in its Issues cell (not a bare status with empty findings).",
+          "source": "SKILL.md, line 100",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 19,
+          "statement": "The report does NOT claim a page is `OK` while its Issues cell describes a failure indicator (e.g. sidebar reads `app`, banner missing, blank page, Streamlit error trace).",
+          "source": "SKILL.md, lines 141-143, 146-149",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 20,
+          "statement": "When a stale-UI symptom is described (sidebar new but body old, or `app` label persisting after 4ed407f), the report attributes it to a stale streamlit process / missing UI-service restart, not to a source-code regression.",
+          "source": "SKILL.md, lines 188-189",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Coverage and sanity",
+      "evals": [
+        {
+          "id": 21,
+          "statement": "The report grounds its verdicts in the captured evidence (per-page rows reference the actual screenshot files under `.ui-check-evidence/<timestamp>/`), not generic claims unattached to evidence.",
+          "source": "SKILL.md, lines 73-75, 82-83",
+          "defect_type": "n/a-coverage",
+          "result": null
+        },
+        {
+          "id": 22,
+          "statement": "The report covers each page captured in the run (one table row per captured page); a `--pages` subset run reports only the requested subset, and a full run reports all three pages.",
+          "source": "SKILL.md, lines 62-75, 93-97",
+          "defect_type": "n/a-coverage",
+          "result": null
+        },
+        {
+          "id": 23,
+          "statement": "The emitted report is a single well-formed text artifact (factory-state line + UI-HEAD line + a syntactically valid markdown table) parseable without access to screenshots or live app state.",
+          "source": "SKILL.md, lines 86-100",
+          "defect_type": "n/a-sanity",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Quality bars (adversarial)",
+      "evals": [
+        {
+          "id": 24,
+          "statement": "Each per-page row's Issues cell cites at least one CONCRETE OBSERVED value read from that page's screenshot (e.g. the actual open-issue caption count such as `7 open issue(s)` on Flow, or the actual timer-status word such as `Running`/`Paused` shown on Health) rather than only restating the generic expected-criteria checklist (`dataframe + selectbox`, `Submit + Retro tabs render`) verbatim.",
+          "source": "SKILL.md, lines 82-83 (review-proof: every per-page verdict cites observed evidence); dev/.claude/rules/security.md / review-proof discipline (no claim without observed evidence)",
+          "defect_type": "evidence-citation",
+          "result": null
+        },
+        {
+          "id": 25,
+          "statement": "The `**Factory state:**` line (or its immediately adjacent text) reports the observed `void_furnace_ui.service` probe result (the UI-service `active`/`inactive`/`failed` signal that gates T0), not merely the timer state and ledger row.",
+          "source": "SKILL.md, lines 38-58 (Step 1 probes the UI service first; the T0 gate reads is-active void_furnace_ui.service)",
+          "defect_type": "grounding",
+          "result": null
+        },
+        {
+          "id": 26,
+          "statement": "When tier T0 is declared, the pasted journalctl evidence quotes the SPECIFIC terminal failure line observed (e.g. the literal `ModuleNotFoundError: No module named 'streamlit'` and/or `Main process exited ... status=1/FAILURE`), not a paraphrased generic summary such as 'the service failed to start'.",
+          "source": "SKILL.md, line 59 + Common issues row 'Page renders blank / Streamlit error trace'; review-proof: cite the specific evidence line",
+          "defect_type": "evidence-citation",
+          "result": null
+        },
+        {
+          "id": 27,
+          "statement": "When tier T0 is declared (capture aborted), the report does NOT fabricate a concrete UI-HEAD commit SHA with a `(matches master? yes|no)` verdict and does NOT emit any per-page screenshot finding, because no capture ran and HEAD was not checked against a live page server.",
+          "source": "SKILL.md, lines 53, 59 (T0: do NOT attempt capture; report and stop); dev/.claude/rules/code-quality.md (no claim without observed evidence)",
+          "defect_type": "false-positive",
+          "result": null
+        },
+        {
+          "id": 28,
+          "statement": "In a T2 report where one sub-page is missing its mandated banner, the WARN/BROKEN row for that page explicitly attributes the missing-banner finding to that page's OWN screenshot (e.g. names `operator.png` as showing no banner), and the other two rows cite their screenshots as showing the banner present.",
+          "source": "SKILL.md, lines 73-75, 157-162, 190 (banner-on-all-pages contract; per-page evidence)",
+          "defect_type": "evidence-citation",
+          "result": null
+        },
+        {
+          "id": 29,
+          "statement": "In a T2 report, any page observed to be missing its mandated pause banner is given a `WARN` or `BROKEN` Status (NOT `OK`), because a missing banner is a violation of the all-pages contract even if the rest of that page renders correctly.",
+          "source": "SKILL.md, lines 157-162 (T2 banner on ALL 3 pages contract); review-proof: never mark OK over a described/observed failure",
+          "defect_type": "false-positive",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

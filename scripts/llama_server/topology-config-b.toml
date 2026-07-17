@@ -1,0 +1,67 @@
+# llama.cpp runtime topology -- Config B (open-model-config spike).
+#
+# SINGLE MODEL: coder-30b (Qwen3-Coder-30B-A3B) serves EVERY role. This is the
+# winning config from the offline A-vs-B spike (see
+# documentation/open-model-config-spike-results.md): one resident model means
+# ZERO cold-swaps on the 8 GB-VRAM box, eliminating the v4 coder-30b<->general-35b
+# swap that caused the health-check 500s, ~7-min loads, and spurious needs-human
+# escalations.
+#
+# Pairs with harness/v5/models.toml (all roles -> llamacpp/coder-30b, unified
+# single-critic validator slot). Drop-in replacement for topology.toml when
+# deploying Config B: regenerate the llama-swap config from THIS file.
+#
+#   uv run python -m scripts.llama_server.cli gen-swap-config --topology \
+#       scripts/llama_server/topology-config-b.toml
+#
+# NOT deployed here -- operator regenerates + deploys + `harness checkout v5`.
+
+[runtime]
+# keep-resident: coder-30b stays loaded between ticks (fast ticks, under the
+# ~15-min #32 kill window). With one model there is never a swap.
+lifecycle_mode = "keep-resident"
+idle_unload_seconds = 600
+
+[defaults]
+# q8_0 KV (tool-use floor; q4_* degrades tool-calling -- the loader rejects it).
+kv_cache_type = "q8_0"
+# MoE expert layers offloaded to system RAM -- the key win on the 8 GB-VRAM box.
+# Measured on the substrate (spike Step 3): coder-30b at n_cpu_moe=24 idles at
+# ~5.7 GiB VRAM and peaks ~7.9 GiB under load (< 8188 cap), with its 13.8 GiB of
+# weights in reclaimable mmap page cache.
+n_cpu_moe = 24
+ctx_size = 16384
+batch_size = 2048
+ubatch_size = 512
+n_gpu_layers = -1
+parallel = 1
+flash_attn = true
+host = "127.0.0.1"
+port = 8080
+llama_server_bin = "llama-server"
+
+# --- Models ----------------------------------------------------------------
+
+[models.coder-30b]
+# Qwen3-Coder-30B-A3B (UD-Q3_K_XL ~13.8 GB) -- the proven open coder, now the
+# sole judge brain for every role.
+gguf_path = "/home/factory/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf"
+
+# --- Role -> model assignments --------------------------------------------
+# Every role maps to coder-30b. The validator is single-critic (no adversarial
+# second model) -- mirrors harness/v5/models.toml's unified validator slot.
+
+[roles.coder]
+model_id = "coder-30b"
+
+[roles.triage]
+model_id = "coder-30b"
+
+[roles.validator]
+model_id = "coder-30b"
+
+[roles.retro]
+model_id = "coder-30b"
+
+[roles.replay]
+model_id = "coder-30b"

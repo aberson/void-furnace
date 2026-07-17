@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Task Scheduler import for native-Windows llama-swap (Phase CV Step 12, A1).
+  Pairs with scripts/llama_server/windows/llama-swap-windows.yaml +
+  install-verify.ps1.
+
+  Starts llama-swap AT BOOT, run-whether-logged-on, so inference is up before
+  the WSL factory's void_furnace.timer ticks. Mirrors the RunLevel/BootTrigger/
+  RestartOnFailure posture of scripts/wsl-keepalive-task.xml.
+
+  Placeholders (rewritten by install-verify.ps1 before schtasks import; the
+  runbook snippet does the same for a hand install):
+    __LLAMA_SWAP_EXE__  absolute NTFS path to llama-swap.exe
+    __SWAP_CONFIG__     absolute NTFS path to llama-swap-windows.yaml (rendered)
+    __LISTEN_ADDR__     llama-swap listen address. Default 0.0.0.0:8080 so the
+                        WSL factory can reach it via the Windows host IP under
+                        WSL2 NAT. Use 127.0.0.1:8080 ONLY under WSL2 mirrored
+                        networking. See the kit README for the firewall note.
+
+  Principal: SYSTEM (S-1-5-18) -> starts at boot with no logged-on user and no
+  stored password (run-whether-logged-on).
+
+  The runtime is local + credential-free (no API key, no secrets.env): the open
+  loop's whole point is zero OAuth, so this task carries no secret.
+-->
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Serve coder-30b (Config B) for the void_furnace open loop via native-Windows llama-swap. Phase CV Step 12 A1 -- inference off WSL2 for reliability (no VM-recycle reload, no from-source CUDA build).</Description>
+    <URI>\VoidFurnaceLlamaSwap</URI>
+  </RegistrationInfo>
+  <Triggers>
+    <BootTrigger>
+      <Enabled>true</Enabled>
+    </BootTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>S-1-5-18</UserId>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>7</Priority>
+    <RestartOnFailure>
+      <Interval>PT1M</Interval>
+      <Count>999</Count>
+    </RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>__LLAMA_SWAP_EXE__</Command>
+      <Arguments>--config "__SWAP_CONFIG__" --listen __LISTEN_ADDR__</Arguments>
+    </Exec>
+  </Actions>
+</Task>

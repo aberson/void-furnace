@@ -1,0 +1,17 @@
+{
+  "version": "v2",
+  "parent": "v1",
+  "git_sha": "0581bbbf2559487ef99e543e8fb6caf9914a9702",
+  "timestamp": "2026-06-03T07:26:14+00:00",
+  "fingerprint": {
+    "role_set_hash": "bec251abaa2a06c1b70025620d0da3135032ad2cf0a4dee15d4a2aa45b7c3ec8",
+    "prompts_hash": "c71a6fb2fe32ed2e39f569df8c603c3a3a5387ae71647f0e6457e83be1275280",
+    "models_hash": "404d3deb2f73314534da5edf5d8ad955342806661906ac387953c8ec89d9dd1c"
+  },
+  "harness_origin": "manual",
+  "profile": {
+    "name": "open-noncoder",
+    "provider_class": "paid",
+    "judges": ["validator_primary", "validator_adversarial"]
+  }
+}

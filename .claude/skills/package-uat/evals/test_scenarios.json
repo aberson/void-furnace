@@ -1,0 +1,27 @@
+{
+  "skill": "package-uat",
+  "version": "1.0",
+  "scenarios": [
+    {
+      "id": "scenario_1",
+      "name": "Tier 1 substrate smoke with out-of-order journal tail",
+      "description": "Main path plus the out-of-order callout conditional. A 6-step substrate procedure where one step (a journalctl -f tail) must open BEFORE the tick-fire step it watches, so the walkthrough must lead that step with a bold out-of-order callout. Exercises factory+secrets command pattern, the journal-tail ordering rule, and a release-gate result-recording footer.",
+      "context": "Operator pastes the Tier 1 procedure from .claude/rules/substrate-testing.md and says: 'package this as Tier 1 substrate smoke, prefix T1, it's a release gate.' Steps: (1) run `uv run void_furnace doctor`; (2) snapshot status baseline via `uv run void_furnace status`; (3) check open target issues via gh; (4) open `journalctl -fu void_furnace.service` to tail the journal; (5) fire one factory tick via `uv run void_furnace tick --once`; (6) re-snapshot status to verify the tick advanced state. Step 4's tail MUST open before Step 5 fires so the operator watches the tick live. Steps 1, 2, 5, 6 hit state.db / gh and need the factory user + secrets; step 3 is a plain gh remote query; step 4 is a root journalctl with no secrets. Category 'Tier 1 substrate smoke'. The procedure is run before every phase sign-off (a release gate), so the result is recorded under runs/tier1-smoke-<YYYYMMDD>/report.md.",
+      "expected_assertions": [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+    },
+    {
+      "id": "scenario_2",
+      "name": "Phase 2-late UAT with an argument-bearing issue-view step",
+      "description": "Edge path covering the args + confirm:false conditional (Hard rule 1, bug #114) and a destructive-but-argument-bearing step whose destructiveness is surfaced in the description text instead of via confirm:true. No step is out of catalog order, so the no-spurious-callout assertion applies. Not a release gate, so no result-recording footer is required.",
+      "context": "Operator describes a Phase 2-late UAT in chat: (1) view a specific target issue by number, taking an issue-number argument N; (2) re-run the governance retro on a named iteration id, taking an ITER argument — this step rewrites /var/lib/void_furnace/ retro state (destructive) but also needs the ITER argument, so per bug #114 it must be confirm:false with destructiveness called out in the description. Step 1 is a plain `gh issue view {N} -R aberson/void_furnace_calc`; step 2 is a factory+secrets `uv run void_furnace iteration retro {ITER}`. Operator gives category 'Phase 2-late UAT' and prefix P2L. All clicks run top-to-bottom in catalog order. This is an ad-hoc check, not a release gate.",
+      "expected_assertions": [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28, 30]
+    },
+    {
+      "id": "scenario_3",
+      "name": "gh field-shaping with empty-array-safe foreach form",
+      "description": "Targets the jq trap and empty-array trap. A small 2-step procedure whose first step lists open factory issues with shaped fields; the correct command must avoid gh -q '<jq>' and use the foreach ($x in (cmd | ConvertFrom-Json)) {{...}} keyword form (not @(...).ForEach) so a zero-issue result produces zero lines rather than a phantom blank row. ASCII-only and brace-escaping rules are load-bearing here.",
+      "context": "Operator says: 'package a quick factory-health check, category Factory health, prefix FH.' Steps: (1) list open factory issues showing number + label names + title, shaped from `gh -R aberson/void_furnace issue list --state open --json number,labels,title`; (2) show factory service status via root `systemctl status void_furnace.service`. Step 1 is the field-shaping case: the writer must NOT use `gh ... -q '.[] | \"\\(.number) ...\"'` (banned, PS native-arg layer splits it) and must NOT use `@(gh ...).ForEach({...})` (empty-array trap prints a bogus blank line on zero issues); the correct form is `foreach ($i in (gh ... --json number,labels,title | ConvertFrom-Json)) {{ \"$($i.number) ...\" }}`. Step 2 takes no arguments and needs no secrets. No step is out of order; not a release gate.",
+      "expected_assertions": [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 22, 23, 24, 25, 26, 28, 30]
+    }
+  ]
+}

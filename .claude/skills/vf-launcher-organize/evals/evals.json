@@ -1,0 +1,148 @@
+{
+  "skill": "vf-launcher-organize",
+  "version": "1.0",
+  "description": "True/false evaluation for the vf-launcher-organize skill.",
+  "passing_threshold": "13/15",
+  "categories": [
+    {
+      "name": "Survey",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The survey step dumps all entries grouped by category, showing id, confirm status (C or blank), observability, and title for each entry; missing any of these four columns for any entry grades FALSE.",
+          "source": "SKILL.md, lines 13-19",
+          "defect_type": "structural — survey output incomplete",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "evals": [
+        {
+          "id": 2,
+          "statement": "Category reassignment edits ONLY the `category:` line for each affected entry, preserving all other YAML formatting; a YAML load+dump round-trip that reflows the file and loses comments grades FALSE.",
+          "source": "SKILL.md, lines 30-31",
+          "defect_type": "anti-pattern — YAML round-trip reflows file",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "A category that mixes distinct concerns OR exceeds approximately 12 entries is split; a singleton category (1 entry) is merged into the nearest sibling; failing to apply either rule when the condition is met grades FALSE.",
+          "source": "SKILL.md, lines 23-25",
+          "defect_type": "conditional-behavior — split/merge rule not applied",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "When a new category is created in catalog.yaml, a corresponding icon is added to `_CATEGORY_ICONS` in `src/void_furnace_launcher/app.py`; creating a category without an icon entry grades FALSE.",
+          "source": "SKILL.md, lines 27-28",
+          "defect_type": "structural — new category missing icon in app.py",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Removals",
+      "evals": [
+        {
+          "id": 5,
+          "statement": "Removal candidates (uat-*, mlu*, phase-prefixed one-offs, duplicates, superseded entries) are FLAGGED as a list for operator confirm; they are NOT auto-deleted during the pass; auto-deleting without operator confirm grades FALSE.",
+          "source": "SKILL.md, lines 35-38",
+          "defect_type": "anti-pattern — removals auto-deleted without operator confirm",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Hygiene",
+      "evals": [
+        {
+          "id": 6,
+          "statement": "Every new or renamed catalog entry gets a wiki bullet in `documentation/wiki/launcher-commands.md` in the exact format `- **<Title>** (\\`<id>\\`) — <explanation>`; omitting the wiki bullet or using a different format grades FALSE.",
+          "source": "SKILL.md, lines 51-54",
+          "defect_type": "required-content — fixed-form wiki bullet missing or wrong format",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "Irreversible operations (delete, force-push, shutdown) have `confirm: true`; an irreversible op with `confirm: false` grades FALSE.",
+          "source": "SKILL.md, lines 44-45",
+          "defect_type": "anti-pattern — confirm: true missing on irreversible op",
+          "result": null
+        },
+        {
+          "id": 8,
+          "statement": "Literal PowerShell curly braces in command strings are doubled (`{{` / `}}`); a single brace `{` not paired with a matching `arguments` placeholder grades FALSE.",
+          "source": "SKILL.md, lines 46-47",
+          "defect_type": "anti-pattern — PowerShell brace not doubled",
+          "result": null
+        },
+        {
+          "id": 9,
+          "statement": "GitHub operations target the Windows-side `gh` command; substrate/WSL operations use `wsl -d Ubuntu -u root`; swapping these routing targets grades FALSE.",
+          "source": "SKILL.md, line 48",
+          "defect_type": "anti-pattern — wrong target routing for gh or substrate ops",
+          "result": null
+        },
+        {
+          "id": 10,
+          "statement": "Stale descriptions (containing outdated facts such as 'old cadence' or an obsolete timing value) are corrected during the hygiene pass; leaving a stale description uncorrected grades FALSE.",
+          "source": "SKILL.md, line 43",
+          "defect_type": "structural — stale description not corrected",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Validate",
+      "evals": [
+        {
+          "id": 11,
+          "statement": "The validate step runs `uv run pytest tests/test_void_furnace_launcher/ -q`; skipping the test run entirely grades FALSE.",
+          "source": "SKILL.md, line 59",
+          "defect_type": "structural — validate step skipped",
+          "result": null
+        },
+        {
+          "id": 12,
+          "statement": "For any new or edited entry, per-entry validation includes calling `load_catalog()`, `entry.validate()`, and verifying `substitute_args()` resolves to valid PowerShell; skipping per-entry validation grades FALSE.",
+          "source": "SKILL.md, lines 62-64",
+          "defect_type": "structural — per-entry validation skipped",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Commit and Dry-run",
+      "evals": [
+        {
+          "id": 13,
+          "statement": "The commit is scoped to `operator-launcher/catalog.yaml` (plus app.py if _CATEGORY_ICONS changed, plus the skill if edited); committing unrelated files in the same commit grades FALSE.",
+          "source": "SKILL.md, lines 67-69",
+          "defect_type": "anti-pattern — unscoped commit",
+          "result": null
+        },
+        {
+          "id": 14,
+          "statement": "With `--dry-run`, the skill prints findings without applying any changes to catalog.yaml, app.py, or launcher-commands.md; applying changes during a --dry-run grades FALSE.",
+          "source": "SKILL.md, lines 5-6",
+          "defect_type": "conditional-behavior — --dry-run applies changes",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Cross-part Consistency",
+      "evals": [
+        {
+          "id": 15,
+          "statement": "If a new category is introduced in catalog.yaml during the pass, app.py is also edited to add the icon in _CATEGORY_ICONS and this change is included in the scoped commit; a new category in YAML without a corresponding app.py change grades FALSE.",
+          "source": "SKILL.md, lines 27-28 and 67-68",
+          "defect_type": "internal-inconsistency — new category without app.py icon change",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

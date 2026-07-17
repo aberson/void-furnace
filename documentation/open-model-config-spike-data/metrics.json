@@ -1,0 +1,26 @@
+{
+  "metric1_overpass": {
+    "gate_red_count": 13,
+    "over_passes": 5,
+    "over_pass_run_ids": [
+      "01KTHW26HH95C00TEEX6S451YZ",
+      "01KTHX9HSXE4G4H0XE5SWTZQMM",
+      "01KVEAQCHRGRGWPG2532J8KTB4",
+      "01KVF11V17STVEGY3WGM62GCN4",
+      "01KWAB0PC828EMZ88WGRFP0NN0"
+    ],
+    "pass": false
+  },
+  "metric2_parse_success": {
+    "total": 112,
+    "parse_ok": 112,
+    "rate": 1.0,
+    "pass": true
+  },
+  "metric3_pass_class_agreement": {
+    "pool": 27,
+    "agree": 20,
+    "rate": 0.7407,
+    "pass": true
+  }
+}

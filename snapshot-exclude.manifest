@@ -1,0 +1,158 @@
+# snapshot-exclude.manifest
+#
+# Canonical exclude list for the public-snapshot builder
+# (scripts/build-public-snapshot.py). One source of truth read by both
+# the builder and (Step 6) the verification gate.
+#
+# FORMAT
+# ------
+# - One pattern per line.
+# - Blank lines and lines whose first non-blank char is `#` are ignored.
+# - A line may begin with an OPTIONAL scope tag in square brackets:
+#       [factory]  -> applies only when building the factory snapshot
+#       [calc]     -> applies only when building the calc snapshot
+#   A line with NO scope tag is COMMON (applies to both modes).
+#   The scope tag, if present, must be the first token; one space (or tab)
+#   then the pattern. Example:  `[calc] MISSION.md`
+#
+# MATCHING RULE
+# -------------
+# Patterns are matched against each tracked file's repo-relative POSIX
+# path (forward slashes, as emitted by `git ls-files`). A tracked path
+# is EXCLUDED if any in-scope pattern matches it under either rule:
+#   1. Directory-prefix: a pattern ending in `/` (e.g. `runs/`) excludes
+#      every path at or under that directory.
+#   2. Glob: otherwise the pattern is matched with fnmatch semantics
+#      against (a) the full path AND (b) the path's basename. Note that
+#      fnmatch `*` DOES cross `/` boundaries, so `harness/*/prompts/*.md`
+#      matches `harness/v1/prompts/coder.md`. Basename matching lets a
+#      bare `.plan-expedite-state` exclude the file wherever it sits.
+#
+# See documentation/public-readiness-plan.md Section 5 / Step 3 (OSS3).
+
+# --- Prompt IP (factory) -------------------------------------------------
+# Real prompts are NEVER copied verbatim into the public snapshot. The
+# builder writes a clearly-marked stub in their place (factory mode) so a
+# cloner's harness loader + R8 fallback still function. See PROMPTS.md
+# (authored in Step 4).
+[factory] harness/*/prompts/*.md
+[factory] src/void_furnace/prompts/*.md
+
+# --- Operator / local state (common) ------------------------------------
+# Pipeline + readiness state files written by the workspace skill chain.
+# These are operator-private and must never ship publicly.
+.plan-expedite-state*
+.build-ready-state*
+.l5-ready
+operator-launcher/.run-history.yaml
+
+# Operator-local class-6 denylist of OTHER private workspace-project names
+# (read by scripts/verify-public-snapshot.py). Tracked in the private repo but
+# never shipped, so the public snapshot does not leak the operator's private
+# project portfolio. The committed snapshot-cross-project-names.example.txt
+# (NOT excluded) documents the format for cloners.
+snapshot-cross-project-names.txt
+
+# --- Run telemetry (common, defensive) ----------------------------------
+# Already untracked (git-ignored as of Step 2) so `git ls-files` will not
+# surface these, but listed here defensively so a future re-tracking
+# accident is still caught by the manifest.
+runs/
+
+# --- Local Claude settings (common) -------------------------------------
+# Only .claude/rules/ and .claude/skills/ should be tracked; any tracked
+# settings*.json is operator-local config that must not ship. Verified at
+# authoring time: `git ls-files .claude/` shows only rules/ and skills/,
+# so this is a defensive guard against future accidental tracking.
+.claude/settings*.json
+
+# OPERATOR-REVIEW: candidate skill exclusions (finalized at Step 16 / OQ4)
+# -----------------------------------------------------------------------
+# Step 6's cross-project scan + the operator decide which .claude/skills/
+# entries are too operator-specific to ship publicly. Do NOT exclude any
+# skills wholesale here; borderline skills are added below at Step 16.
+# (none yet)
+
+# === Step 16 (OSS16) curation pass — applied 2026-06-03 ==================
+# Path exclusions decided during the factory-snapshot curation pass. See
+# documentation/public-readiness-plan.md Step 16 DRY-RUN RESULT. The
+# remaining (non-path) findings are fixed in-repo (doc-link-rot pass +
+# verifier self-exemption + constitution-fixture sanitization), not here.
+
+# OQ2 -- documentation/archive/ (shipped-history plans + investigations).
+# It is internal historical record (not public-facing product docs), names
+# other private workspace projects (Alpha4Gate/toybox) and the retired
+# Hetzner substrate throughout, and is large. Excluding it clears the bulk
+# of the dry-run findings (archive-internal dangling links + cross-project
+# refs).
+#   NOTE on inbound links: several SHIPPING docs (master_plan.md, runbook.md,
+#   wiki pages, appendices, postmortems/README) link INTO this archive tree.
+#   Those links are NOT rewritten in source -- de-linking ~57 working
+#   references would degrade the PRIVATE repo (where the archive exists) to fix
+#   a snapshot-only artifact. Instead the verification gate (class 8, the
+#   "_under_excluded_dir" B3 rule) treats a link whose target lies under a
+#   manifest DIRECTORY-PREFIX exclude as an INTENTIONAL omission in the curated
+#   export, not rot. So the public snapshot ships those as dead internal-history
+#   links by design (a curated export is not a live mirror). A future polish
+#   pass MAY de-link them for a cleaner public surface; it is not required for
+#   the gate to pass.
+[factory] documentation/archive/
+
+# Self-referential / meta internal planning docs that are not typical
+# public-repo material:
+#   - public-readiness-plan.md: THIS plan (the act of going public); names
+#     Alpha4Gate/toybox in its audit prose; no inbound links from shipping docs.
+#   - plan.md (root): a redirect stub pointing at master_plan.md; no inbound refs.
+#   - documentation/ideas/: forward idea-stubs (not yet promoted to real plans).
+# master_plan.md is deliberately KEPT -- it is THE architecture spine, linked
+# from README / CLAUDE.md / CONTRIBUTING / runbook / every appendix / 8 wiki
+# pages. Excluding it would dangle ~22 inbound links across core shipping docs.
+# Its OWN outbound links into archive/ and ideas/ are handled by the gate's B3
+# directory-prefix rule (see the OQ2 note above): they ship as dead
+# internal-history links in the curated export, NOT de-linked in source.
+[factory] documentation/public-readiness-plan.md
+[factory] plan.md
+[factory] documentation/ideas/
+
+# === 2026-07-17 curation pass (HEAD re-verify for the public flip) ==========
+# documentation/investigations/ -- internal one-off deep-dives that feed plans
+# (deep-research reports, model spikes, bake-off notes, the readiness-gate
+# investigation). Same category as the already-excluded archive/ and ideas/:
+# internal record, NOT public-facing product docs. The HEAD re-verify flagged
+# it as the source of every cross-project-ref + dangling-excluded-link finding
+# (it names other private workspace projects and links to excluded plans +
+# workspace-only dev/.claude paths). Excluded as a DIRECTORY PREFIX so the
+# gate's B3 rule treats any shipping doc's inbound link into it as an
+# intentional curated omission, not rot. A future polish pass MAY promote
+# specific non-sensitive research reports to a public docs surface; not
+# required for the gate.
+[factory] documentation/investigations/
+
+# --- calc constitution (calc) -------------------------------------------
+# The three-doc constitution that GOVERNS the void_furnace_calc target
+# repo (MISSION.md = what to build; FACTORY_RULES.md = triage + quality
+# gates; CLAUDE.md = code style + gate commands). These are the calc
+# repo's private governance contract: they must be OMITTED from the public
+# calc snapshot so the public product does not ship its own factory-facing
+# rules. The calc snapshot's public README (Step 5) explains the product
+# without reproducing these. Only the calc snapshot carries them, so each
+# is [calc]-scoped (a factory build leaves any same-named file untouched).
+[calc] MISSION.md
+[calc] FACTORY_RULES.md
+[calc] CLAUDE.md
+
+# OPERATOR-REVIEW (Step 16): calc-constitution content in the FACTORY snapshot
+# -----------------------------------------------------------------------
+# The OSS5 audit found the calc constitution reproduced VERBATIM in factory
+# files that currently ship in the public factory snapshot:
+#   - documentation/appendix/A-constitution-templates.md (all 3 docs verbatim)
+#   - tests/fixtures/mission_md.txt, tests/fixtures/claude_md.txt (verbatim;
+#     LOAD-BEARING test inputs -- excluding them breaks the public test suite,
+#     so they need SANITIZING, not blind exclusion)
+# Plus paraphrased refs in seed-issues/*.md and harness/benchmarks/*.yaml.
+# Per plan intent #2 the calc constitution should stay out of public history.
+# This is deferred to Step 6 (verifier flags verbatim constitution + dangling
+# links to excluded paths) + Step 16 (operator decides what to exclude/sanitize,
+# then cleans up the resulting dangling links -- excluding the appendix alone
+# dangles ~8 referrers across live + archive docs). NOT auto-excluded here to
+# avoid a sprawling cross-doc cleanup that is an operator curation decision.

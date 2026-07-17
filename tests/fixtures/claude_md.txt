@@ -1,0 +1,25 @@
+# Code style + gates
+
+## Gate commands
+The validator runs these in order, in a fresh worktree (it parses the list from this heading):
+1. `<install dependencies>`
+2. `<run the test suite>`
+3. `<run the linter>`
+4. `<run the format check>`
+5. `<run the type checker>`
+6. `<run the smoke check>`
+
+## Style
+- Type hints on all public functions.
+- One implementation, multiple consumers — the command-line front-end imports from the library;
+  never duplicate the core logic.
+- Tests use pytest.
+
+## Module + test layout (target must follow)
+- `src/<package>/core.py` — the sole source of truth for the core logic.
+- `src/<package>/cli.py` — command-line front-end; imports from `core`.
+- `tests/test_hi5_identity.py` — covers HI-5; identity assertions only (front-end delegates to the library).
+
+## Producer-consumer rule
+When changing or adding any function in `core.py`, update every importer in the same PR. The
+front-end and any other consumers import from `core`; never inline the core logic in a consumer.

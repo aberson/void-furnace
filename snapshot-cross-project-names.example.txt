@@ -1,0 +1,16 @@
+# Cross-project name denylist (scripts/verify-public-snapshot.py class 6) -- EXAMPLE
+#
+# Copy this file to `snapshot-cross-project-names.txt` and replace the examples
+# below with the names of your OTHER private workspace projects. The verifier's
+# class-6 check then flags any shipped skill/doc that references one of them, so
+# your public export does not leak references to your other private work.
+#
+# Format: one project name per line; blank lines and '#' comments are ignored;
+# matching is word-boundary + case-insensitive. Do NOT list this project itself.
+#
+# The real `snapshot-cross-project-names.txt` is git-excluded from the public
+# snapshot (see snapshot-exclude.manifest), so your private project names never
+# ship publicly. This .example file DOES ship, to document the format. With no
+# such config present, class 6 is inactive (the gate prints a note).
+ExampleSiblingProject
+another-private-repo

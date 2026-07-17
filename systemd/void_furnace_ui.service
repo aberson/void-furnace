@@ -1,0 +1,62 @@
+[Unit]
+Description=void_furnace operator UI (Streamlit)
+Documentation=https://github.com/aberson/void_furnace
+After=network.target void_furnace.timer
+# After (not Requires) — the UI MUST work when the factory timer is paused
+# or disabled. Issue #32 (WSL idle-shutdown) keeps the timer off most of
+# the time on the V1 substrate; the UI is the operator's primary lens
+# during those windows. Requires=void_furnace.timer would couple the UI's
+# lifecycle to the timer and is the wrong dependency direction.
+
+[Service]
+# Type=simple (NOT oneshot). Tier 1 testing on the V1 substrate (systemd
+# 255 + WSL2 kernel 6.6.87.2-microsoft-standard-WSL2) found that
+# Type=oneshot SIGTERMs the ExecStart process at 14-17s with no matching
+# systemd "Stopping" log line. See systemd/void_furnace.service:8-24 for
+# the full diagnosis. Streamlit is a long-running daemon anyway —
+# Type=simple is the semantically correct choice regardless of the
+# substrate quirk.
+Type=simple
+User=factory
+Group=factory
+WorkingDirectory=/home/factory/void_furnace
+EnvironmentFile=/etc/void_furnace/secrets.env
+# PATH mirrors systemd/void_furnace.service:35 BYTE-FOR-BYTE.
+#
+# The shorter PATH (missing /usr/local/sbin and /usr/sbin) caused a real
+# crash on 2026-05-13 when validator's subprocess.run(['uv', ...]) for
+# CLAUDE.md gate commands inherited systemd's minimal PATH and failed
+# with FileNotFoundError: 'uv'. The same risk class applies to the UI:
+# operator-triggered actions in the UI (file an issue via gh, run
+# `git ls-tree` to enumerate retrospectives) subprocess external tools,
+# and any one of them lives outside the minimal default PATH.
+#
+# If the factory unit's PATH is ever edited, edit this one in lockstep.
+# tests/test_systemd_unit_ui.py asserts the two PATH values are equal.
+Environment="PATH=/home/factory/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# Flag rationale:
+#   --server.address 127.0.0.1     bind localhost only; WSL2 auto-forwards
+#                                   to the Windows host (no firewall change)
+#   --server.port 8502             distinct from factory tooling defaults
+#   --server.headless true         no browser auto-open; this is a daemon
+#   --browser.gatherUsageStats     disable Streamlit telemetry (operator privacy)
+#       false
+#   --server.fileWatcherType none  disable dev-mode auto-reload watcher
+#                                   (expensive + pointless in production;
+#                                    `systemctl restart` to pick up code changes)
+#
+# No RuntimeDirectory= — the UI is stateless and reads from the existing
+# factory dirs under /var/lib/void_furnace/ and /home/factory/void_furnace/.
+ExecStart=/home/factory/.local/bin/uv run --extra ui streamlit run src/void_furnace_ui/app.py \
+    --server.address 127.0.0.1 \
+    --server.port 8502 \
+    --server.headless true \
+    --browser.gatherUsageStats false \
+    --server.fileWatcherType none
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

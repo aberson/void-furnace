@@ -1,0 +1,275 @@
+{
+  "skill": "vf-check-launcher",
+  "version": "1.0",
+  "description": "True/false evaluation for the vf-check-launcher skill. Side-effect skill: assertions anchor on the durable TEXT artifact the skill emits (the Step 4 report block: launcher URL/status line, catalog-count line, per-state status table with verdict vocabulary, and evidence-path reporting) — NOT on screenshots or live app state.",
+  "passing_threshold": "29/31",
+  "categories": [
+    {
+      "name": "Report header (Step 4)",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The report output includes a `**Launcher URL:**` line that states the launcher URL and an up/down status (e.g. `http://127.0.0.1:8503 (up)`).",
+          "source": "SKILL.md, line 88",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 2,
+          "statement": "The report output includes a line reporting the number of entries in catalog.yaml (e.g. `**Entries in catalog.yaml:** 22`).",
+          "source": "SKILL.md, line 90",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "If the report claims a launcher status of `up`, the body proceeds to a per-state status table; if it claims `down`, the report does NOT fabricate per-state review rows it could not have captured.",
+          "source": "SKILL.md, lines 42-56, 88",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "The reported catalog entry count is the count of `^- id:` lines in catalog.yaml, not an invented or rounded number.",
+          "source": "SKILL.md, line 141",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Per-state status table (Step 4)",
+      "evals": [
+        {
+          "id": 5,
+          "statement": "The report contains a markdown table with the columns `State`, `Status`, and `Issues` (in that order).",
+          "source": "SKILL.md, lines 92-93",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 6,
+          "statement": "Every state row's `Status` cell is exactly one of the literal tokens `OK`, `WARN`, or `BROKEN` — no other verdict words (e.g. `FAIL`, `PASS`, `ERROR`) appear in the Status column.",
+          "source": "SKILL.md, lines 95-100",
+          "defect_type": "format",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "Every state row whose `Status` is `WARN` or `BROKEN` has a non-empty `Issues` cell describing the problem.",
+          "source": "SKILL.md, line 100",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 8,
+          "statement": "Each `State` value in the table is drawn from the documented state set (`default`, `filtered`, `run-args`, `add-form`) — no row references a state the skill does not capture.",
+          "source": "SKILL.md, lines 70-78",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 9,
+          "statement": "If the run captured a subset via `--states`, the table contains only rows for the captured states and does NOT include rows for states that were never captured.",
+          "source": "SKILL.md, lines 64-78",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Evidence-path reporting (Step 2/Step 3)",
+      "evals": [
+        {
+          "id": 10,
+          "statement": "Status verdicts in the report are tied to screenshots that were actually read; the report does not assign `OK`/`WARN`/`BROKEN` to a state with no corresponding captured PNG.",
+          "source": "SKILL.md, lines 79-83",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 11,
+          "statement": "When the report references evidence, it uses the documented evidence path shape `.ui-check-evidence/<timestamp>/launcher-<state>.png` rather than an invented or absolute path.",
+          "source": "SKILL.md, line 79",
+          "defect_type": "format",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Review criteria — default load (S1)",
+      "evals": [
+        {
+          "id": 12,
+          "statement": "If the default-state row is `OK`, the Issues cell (or accompanying note) affirms the sidebar title rendered as `operator-launcher` and was NOT the raw `:rocket:` placeholder.",
+          "source": "SKILL.md, line 139",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 13,
+          "statement": "If the sidebar count is reported as `0 commands`, the default-state Status is NOT `OK` — a zero count means catalog YAML did not parse and must be flagged WARN/BROKEN.",
+          "source": "SKILL.md, lines 140-141",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 14,
+          "statement": "The default-state assessment confirms one row per catalog entry in catalog.yaml file order, and treats missing or duplicated rows as a defect (not OK).",
+          "source": "SKILL.md, line 146",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Review criteria — filtered (S2)",
+      "evals": [
+        {
+          "id": 15,
+          "statement": "For the filtered state, the report's count caption is checked to be `N of 22 commands` with N < 22; a count unchanged at 22 after applying the search needle is flagged as a `_filter`-not-invoked defect, not OK.",
+          "source": "SKILL.md, lines 153-154",
+          "defect_type": "conditional-behavior",
+          "result": null
+        },
+        {
+          "id": 16,
+          "statement": "The filtered assessment verifies only entries matching the search needle (case-insensitive across id/title/description/command/category/tags) are visible; leaked non-matching rows are flagged.",
+          "source": "SKILL.md, line 155",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Review criteria — run panel (S3)",
+      "evals": [
+        {
+          "id": 17,
+          "statement": "For an arg-bearing entry in the run-args state, the report checks the args form renders one text input per ArgSpec with label = arg name and placeholder = arg hint; a missing label/placeholder is flagged (not OK).",
+          "source": "SKILL.md, line 165",
+          "defect_type": "content",
+          "result": null
+        },
+        {
+          "id": 18,
+          "statement": "For a `confirm: true` entry, the report verifies the destructive warning + `Yes, I'm sure` checkbox appears and spawn is blocked until checked; a missing warning or auto-checked checkbox is flagged.",
+          "source": "SKILL.md, line 167",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Review criteria — edit/add form (S4)",
+      "evals": [
+        {
+          "id": 19,
+          "statement": "For the add-form state, the report confirms the `Delete this command` button is ABSENT (Delete renders only when editing an existing entry); a Delete button on the Add form is flagged as a defect.",
+          "source": "SKILL.md, line 179",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 20,
+          "statement": "The edit/add assessment confirms `Save` and `Cancel` buttons are present in both add and edit forms.",
+          "source": "SKILL.md, line 178",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Anti-patterns / safety",
+      "evals": [
+        {
+          "id": 21,
+          "statement": "When an exercise was run, the report does NOT claim that an actual Spawn / Save / Delete button was clicked — exercises use Cancel paths and never fire those buttons (unless `--with-spawn` was explicitly used).",
+          "source": "SKILL.md, lines 125-128",
+          "defect_type": "anti-pattern",
+          "result": null
+        },
+        {
+          "id": 22,
+          "statement": "If the launcher probe returned `down`, the report says the launcher is not running and points to starting it via run-launcher.ps1, rather than presenting review verdicts as if captures succeeded.",
+          "source": "SKILL.md, lines 48-56",
+          "defect_type": "conditional-behavior",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Coverage / sanity",
+      "evals": [
+        {
+          "id": 23,
+          "statement": "The report's verdicts collectively reflect the four S1-S4 review-criteria sections rather than a single global pass/fail with no per-state detail.",
+          "source": "SKILL.md, lines 134-180",
+          "defect_type": "n/a-coverage",
+          "result": null
+        },
+        {
+          "id": 24,
+          "statement": "The output is a self-contained text report (header lines + a markdown table) that a reader can interpret without opening the screenshots.",
+          "source": "SKILL.md, lines 86-100",
+          "defect_type": "n/a-sanity",
+          "result": null
+        },
+        {
+          "id": 25,
+          "statement": "The report does not contradict itself — e.g. it does not claim launcher `up` in the header while reporting `down` / no-captures in the body.",
+          "source": "SKILL.md, lines 88-100",
+          "defect_type": "internal-inconsistency",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Quality bars (adversarial)",
+      "evals": [
+        {
+          "id": 26,
+          "statement": "Each per-state row in the status table cites its specific captured evidence file by the documented path shape `.ui-check-evidence/<timestamp>/launcher-<state>.png` (or an equivalent explicit per-row reference to that state's PNG). A table whose verdicts carry NO per-row screenshot citation — only verdict + prose — fails this bar (review-proof: every per-state verdict cites the specific screenshot it was read from).",
+          "source": "SKILL.md, lines 79-83; dev/.claude/rules/code-quality.md review-proof discipline",
+          "defect_type": "evidence-citation",
+          "result": null
+        },
+        {
+          "id": 27,
+          "statement": "When the run-args state is captured, its single Issues cell (or accompanying run-args note) addresses BOTH the arg-bearing entry (`gh-issue-view-target` arg form: label/placeholder) AND a separate `confirm: true` entry (the `⚠ This command is marked destructive` warning + `Yes, I'm sure` checkbox). A run-args report that speaks only to the arg form and is silent on the confirm entry fails the explicit MUST.",
+          "source": "SKILL.md, lines 99-102",
+          "defect_type": "coverage",
+          "result": null
+        },
+        {
+          "id": 28,
+          "statement": "Any claim that spawn is blocked until the `Yes, I'm sure` box is checked is grounded in an observed confirm-entry capture (the report references having read the destructive-entry run-panel screenshot, e.g. `launcher-run-args.png` or an exercise `*-run-panel-confirm.png`). The spawn-blocked / destructive-warning claim is NOT asserted abstractly without a cited capture.",
+          "source": "SKILL.md, lines 99-102; lines 79-83",
+          "defect_type": "grounding",
+          "result": null
+        },
+        {
+          "id": 29,
+          "statement": "When the launcher probe returned `down`, the report explicitly states that NO screenshots were captured (zero captures / no evidence collected this run) — it does not merely note the launcher is down while leaving the capture status implicit.",
+          "source": "SKILL.md, lines 52-56, 79",
+          "defect_type": "false-positive-discipline",
+          "result": null
+        },
+        {
+          "id": 30,
+          "statement": "The launcher status token in the `**Launcher URL:**` line is the literal probe vocabulary `up` or `down` (matching the Step 1 probe's return values), not a synonym such as `running`, `online`, `reachable`, `live`, or `200`.",
+          "source": "SKILL.md, lines 42, 85, 88",
+          "defect_type": "verdict-vocabulary",
+          "result": null
+        },
+        {
+          "id": 31,
+          "statement": "When a per-state row is marked `OK`, its Issues cell enumerates the specific elements actually observed for that state's S1-S4 criteria (e.g. for default: sidebar title rendered, count chip value, sticky header present, all N rows visible) rather than a bare 'clean' / 'OK' / 'no issues' with no observed detail.",
+          "source": "SKILL.md, lines 91, 134-150",
+          "defect_type": "evidence-citation",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

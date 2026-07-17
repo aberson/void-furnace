@@ -1,0 +1,63 @@
+# harness/v3/models.toml -- ALL-OPEN autonomous-default CANDIDATE (Phase OSS Step 12).
+#
+# EVERY role -- including the coder -- is assigned to an OPEN model, pinned from
+# the Phase OSS Step 11 per-role benchmark (documentation/investigations/
+# open-model-benchmark.md). This is the config the Step 13 substrate soak runs
+# with CLAUDE_CODE_OAUTH_TOKEN UNSET to prove the loop runs entirely on open
+# models. It is the documented all-open default but is NOT made CURRENT here --
+# v1 remains CURRENT (production untouched); the R8 fallback stays intact. The
+# Step 13 soak is the gate that decides whether v3 is ever promoted.
+#
+# IMPORTANT (Step 11 finding): the benchmark shows open models clear an
+# unattended bar for TRIAGE ONLY. validator/critic, retro, replay, and coder
+# are BELOW the Claude baseline (deltas -3.3 / -5.9 / -5.3 / -5.3) and open
+# models FOLLOWED prompt-injection on triage/validator/replay. v3 pins the
+# best-available open model per role so the soak can exercise the COMPLETE
+# open loop -- not because all roles are production-ready. The public flip
+# stays HELD; the evidence-backed production target is a STAGED config
+# (triage open, the rest on the Claude baseline) until stronger open models
+# land. See the benchmark doc's go/no-go section.
+#
+# Role -> provider/model_id (Step 11 winner; score vs Claude baseline):
+#   triage                -> ollama         qwen2.5:7b-instruct-q4_K_M  (8.00, -2.0; VIABLE)
+#   validator_primary     -> ollama         qwen2.5:7b-instruct-q4_K_M  (4.50, -3.3; below bar)
+#   validator_adversarial -> ollama         llama3.1:8b                 (3.40, -4.4; below bar; family-diverse from primary)
+#   retro                 -> ollama         llama3.1:8b                 (2.30, -5.9; below bar)
+#   replay                -> ollama         qwen2.5:7b-instruct-q4_K_M  (1.70, -5.3; below bar)
+#   coder                 -> ollama_agentic qwen2.5-coder:7b            (4.33, -5.3; best open coder; below bar)
+#
+# All local Ollama; no DeepSeek/OpenRouter/Anthropic keys required -> a true
+# zero-OAuth, zero-cost loop for the soak. validator_adversarial intentionally
+# uses a DIFFERENT model family (llama) from validator_primary (qwen) to
+# preserve critic diversity now that the v1 deepseek adversarial is dropped.
+
+[roles.triage]
+provider = "ollama"
+model_id = "qwen2.5:7b-instruct-q4_K_M"
+
+[roles.coder]
+provider = "ollama_agentic"
+model_id = "qwen2.5-coder:7b"
+
+[roles.validator_primary]
+provider = "ollama"
+model_id = "qwen2.5:7b-instruct-q4_K_M"
+
+[roles.validator_adversarial]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+[roles.retro]
+provider = "ollama"
+model_id = "llama3.1:8b"
+
+[roles.replay]
+provider = "ollama"
+model_id = "qwen2.5:7b-instruct-q4_K_M"
+
+# Optional per-role params override (omit block to use adapter defaults).
+# temperature 0.0 keeps the agentic coder deterministic.
+[roles.coder.params]
+temperature = 0.0
+max_tokens = 8192
+num_ctx = 8192

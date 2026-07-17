@@ -1,0 +1,93 @@
+# llama.cpp runtime topology -- Phase OMR Step 1 SAMPLE config.
+#
+# Mirrors the harness/vN/models.toml shape (per-role [roles.<role>] +
+# per-model overrides) so the v4 harness and this runtime config stay
+# shape-aligned. Step 2 (operator) pulls the actual GGUFs to the paths
+# below and tunes `n_cpu_moe` on the live 8 GB-VRAM box; the bake-off
+# (Step 6) decides the final per-role model assignments.
+#
+# This file RESOLVES commands; nothing here downloads a model.
+#
+# Consumed by:
+#   uv run python -m scripts.llama_server.cli resolve coder-30b
+#   uv run python -m scripts.llama_server.cli gen-swap-config
+#   uv run python -m scripts.llama_server.cli status
+
+[runtime]
+# Lifecycle mode: "keep-resident" (default -- fast ticks, under the ~15-min
+# #32 kill window) or "on-demand" (load/unload per-role to fit finite
+# VRAM/RAM). Selected here; both are wired in the generated llama-swap
+# config. See scripts/llama_server/README.md.
+lifecycle_mode = "keep-resident"
+# Idle TTL (seconds) before an unused model unloads in on-demand mode.
+# Ignored in keep-resident mode.
+idle_unload_seconds = 600
+
+[defaults]
+# KV-cache quant. q8_0 (NOT q4_0): aggressive KV quant degrades tool-calling.
+# This is the tool-use floor; the loader REJECTS q4_* here.
+kv_cache_type = "q8_0"
+# MoE expert layers offloaded to system RAM -- the key win over ollama on
+# the 8 GB-VRAM box. TUNED AT SUBSTRATE-INSTALL TIME (Step 2): start here,
+# raise N until VRAM headroom is comfortable without OOMing system RAM.
+n_cpu_moe = 24
+# Context window. 3-bit Qwen3 MoE fits a modest ctx pre-RAM-upgrade (Step 8).
+ctx_size = 16384
+# Prompt-eval throughput knobs (ubatch_size must be <= batch_size).
+batch_size = 2048
+ubatch_size = 512
+# GPU offload layers. -1 = offload as many as fit (llama.cpp idiom).
+n_gpu_layers = -1
+# Concurrent request slots. 1 keeps a single tick deterministic.
+parallel = 1
+# Flash Attention (cheaper KV cache).
+flash_attn = true
+# Endpoint the OpenAI-compatible server listens on (loopback; WSL2
+# auto-forwards to the Windows host).
+host = "127.0.0.1"
+port = 8080
+# Mainline ggml-org CUDA binary (Step 2 installs it on PATH).
+llama_server_bin = "llama-server"
+
+# --- Models ----------------------------------------------------------------
+# Per-model overrides inherit the [defaults] above unless set here.
+# gguf_path is the on-substrate path Step 2 pulls the GGUF to.
+
+[models.coder-30b]
+# Qwen3-Coder-30B-A3B (UD-Q3_K_XL ~13.8 GB) -- the proven open coder.
+gguf_path = "/home/factory/models/Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf"
+
+[models.general-35b]
+# Qwen3.6-35B-A3B (3-bit IQ3_S ~13.7 GB) -- VL MoE; the bake-off challenger.
+# A thinking model: emit --reasoning-format deepseek so reasoning is parsed
+# out of the structured response.
+gguf_path = "/home/factory/models/Qwen3.6-35B-A3B-IQ3_S.gguf"
+reasoning_format = "deepseek"
+# Distinct port from coder-30b so the two backends never collide if an
+# operator runs both concurrently post-RAM-upgrade (Step 8). In the default
+# keep-resident / on-demand single-model-at-a-time flow only one is loaded.
+port = 8081
+
+# --- Role -> model assignments --------------------------------------------
+# Same shape as harness/vN/models.toml's [roles.<role>]. The bake-off
+# (Step 6) finalizes these; this sample routes the coder to the 30B coder
+# and the general/judge roles to the 35B VL model, with an adversarial
+# validator pinned to a DIFFERENT model for critic diversity.
+
+[roles.coder]
+model_id = "coder-30b"
+
+[roles.triage]
+model_id = "general-35b"
+
+[roles.validator_primary]
+model_id = "general-35b"
+
+[roles.validator_adversarial]
+model_id = "coder-30b"
+
+[roles.retro]
+model_id = "general-35b"
+
+[roles.replay]
+model_id = "general-35b"

@@ -1,0 +1,246 @@
+{
+  "skill": "vf-check-e2e",
+  "version": "1.0",
+  "description": "True/false evaluation for the vf-check-e2e skill. Assertions anchor on the synthesized e2e-report.md text artifact (required sections, ground-truth-vs-surface comparison findings, cross-surface assertion verdicts, evidence-path reporting) per its SKILL.md, NOT on screenshots or live app state.",
+  "passing_threshold": "27/29",
+  "categories": [
+    {
+      "name": "Report structure (Step 7 template)",
+      "evals": [
+        {
+          "id": 1,
+          "statement": "The report begins with a top-level '# void_furnace E2E Surface Check' heading and includes a '**Run:**' ISO-timestamp line and a '**Factory state tier:**' line.",
+          "source": "SKILL.md, lines 238-242",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 2,
+          "statement": "The report contains all four required sections: a 'Ground-truth snapshot' section, a 'Launcher surface' section, a 'UI surface' section, and a 'Cross-surface assertions' section.",
+          "source": "SKILL.md, lines 244-289",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 3,
+          "statement": "If any of the four sections from Step 7's template (Ground-truth snapshot, Launcher surface, UI surface, Cross-surface assertions) is absent from the report, this assertion grades FALSE.",
+          "source": "SKILL.md, lines 244-289",
+          "defect_type": "structural — missing required report section",
+          "result": null
+        },
+        {
+          "id": 4,
+          "statement": "The report ends with a '## Verdict' section containing a single-line summary (ALL PASS, or N WARN / M FAIL with the operator's next action).",
+          "source": "SKILL.md, lines 286-288",
+          "defect_type": "structural — missing verdict",
+          "result": null
+        },
+        {
+          "id": 5,
+          "statement": "The report's '**Factory state tier:**' line names exactly one tier from the set {T0, T1, T2, T3, T4}.",
+          "source": "SKILL.md, lines 242, 60",
+          "defect_type": "content",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Ground-truth snapshot (Step 2)",
+      "evals": [
+        {
+          "id": 6,
+          "statement": "The Ground-truth snapshot table reports the open-issue count, timer state, current iteration_id, and max iteration_aggregate values.",
+          "source": "SKILL.md, lines 117-126, 244-251",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 7,
+          "statement": "The reported timer-state ground-truth value is exactly one of 'active' or 'inactive' (not a numeric code, not blank).",
+          "source": "SKILL.md, lines 122, 190",
+          "defect_type": "content — wrong value form",
+          "result": null
+        },
+        {
+          "id": 8,
+          "statement": "When the factory CLI returned no iteration, the report's current_iteration_id ground-truth field reads literally 'no-iteration' rather than being blank or fabricated as a number.",
+          "source": "SKILL.md, lines 106, 123, 202",
+          "defect_type": "content — fixed-string missing",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Per-surface review (Steps 3-5)",
+      "evals": [
+        {
+          "id": 9,
+          "statement": "The Launcher-surface section reports a per-state status (OK / WARN / BROKEN) for each captured launcher state with a one-line issue description.",
+          "source": "SKILL.md, lines 160-169, 253-262",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 10,
+          "statement": "Every per-surface status value in the Launcher and UI tables is drawn from the set {OK, WARN, BROKEN} and not some other vocabulary (e.g. 'PASS', 'green', 'fine').",
+          "source": "SKILL.md, lines 164-165",
+          "defect_type": "content — wrong status vocabulary",
+          "result": null
+        },
+        {
+          "id": 11,
+          "statement": "The Launcher-surface section and the UI-surface section each report an evidence directory path (an '.ui-check-evidence/<ts>/' style dir).",
+          "source": "SKILL.md, lines 141, 158, 255, 266",
+          "defect_type": "content — evidence path missing",
+          "result": null
+        },
+        {
+          "id": 12,
+          "statement": "The UI-surface section names the detected factory-state tier and applies tier-specific review criteria for that tier.",
+          "source": "SKILL.md, lines 162-166, 264-267",
+          "defect_type": "conditional-behavior — tier review not applied",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Cross-surface assertions (Step 6)",
+      "evals": [
+        {
+          "id": 13,
+          "statement": "The Cross-surface assertions table lists rows for all six assertions C1 through C6, each with a status from {PASS, FAIL, SKIP} and an evidence column.",
+          "source": "SKILL.md, lines 171-227, 275-284",
+          "defect_type": "structural",
+          "result": null
+        },
+        {
+          "id": 14,
+          "statement": "Every cross-surface assertion status is exactly one of PASS, FAIL, or SKIP — no row uses OK/WARN/BROKEN (those belong to per-surface) or any other vocabulary.",
+          "source": "SKILL.md, lines 173, 277-284",
+          "defect_type": "content — wrong status vocabulary",
+          "result": null
+        },
+        {
+          "id": 15,
+          "statement": "Assertion C2's verdict is consistent with the ground truth: when timer ground truth is 'active' a PASS requires the UI Health card to show 'Running'; when 'inactive' a PASS requires 'Paused'. A mismatch reported as PASS grades this assertion FALSE.",
+          "source": "SKILL.md, lines 188-194",
+          "defect_type": "internal-inconsistency — verdict contradicts ground truth",
+          "result": null
+        },
+        {
+          "id": 16,
+          "statement": "Assertion C3 is reported as PASS only if the UI-displayed iteration_id equals the ground-truth iteration value recorded in the snapshot; a differing value reported as PASS grades FALSE.",
+          "source": "SKILL.md, lines 196-202, 281",
+          "defect_type": "internal-inconsistency — verdict contradicts ground truth",
+          "result": null
+        },
+        {
+          "id": 17,
+          "statement": "Assertion C6 (action-surface vs observation-surface contract) is reported as SKIP with a pre-Phase-2 rationale, since the assertion is documented but not active today.",
+          "source": "SKILL.md, lines 220-227, 284",
+          "defect_type": "conditional-behavior — premature activation",
+          "result": null
+        },
+        {
+          "id": 18,
+          "statement": "Assertion C4 is reported as PASS for tier T1 only if NO pause banner is reported on any UI page; if T1 is the tier but a banner is reported present and C4 is still PASS, this grades FALSE.",
+          "source": "SKILL.md, lines 204-210, 282",
+          "defect_type": "conditional-behavior — tier rule not applied",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Conditional / edge-path behavior",
+      "evals": [
+        {
+          "id": 19,
+          "statement": "When the detected tier is T0 (UI down), the report does NOT include UI-surface capture results and marks the UI-dependent cross-surface assertions (C1, C2, C3, C4) as SKIP rather than PASS/FAIL.",
+          "source": "SKILL.md, lines 83-85, 185-210",
+          "defect_type": "conditional-behavior — T0 path not honored",
+          "result": null
+        },
+        {
+          "id": 20,
+          "statement": "When the run is tier T4 (paused row more recent than resume AND timer active), the report flags the expected yellow warning banner / state-mismatch condition rather than reporting a clean T1.",
+          "source": "SKILL.md, lines 78-81",
+          "defect_type": "conditional-behavior — T4 mismatch not surfaced",
+          "result": null
+        },
+        {
+          "id": 21,
+          "statement": "The report does NOT claim a like-for-like equality between the C1 red-flag chip counts and a bare 'gh issue list --state open' count; if it asserts that semantic equality as a pass condition, this grades FALSE.",
+          "source": "SKILL.md, lines 176-186",
+          "defect_type": "anti-pattern — false semantic equivalence",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Output finalization & sanity",
+      "evals": [
+        {
+          "id": 22,
+          "statement": "The report's final output prints/states the absolute path where e2e-report.md was written (recommended: co-located in the launcher evidence dir).",
+          "source": "SKILL.md, lines 229-234, 291-297",
+          "defect_type": "content — report path not surfaced",
+          "result": null
+        },
+        {
+          "id": 23,
+          "statement": "The produced report is valid, well-formed Markdown (parseable headings and tables, no truncated table rows or unterminated fences).",
+          "source": "SKILL.md, lines 236-289",
+          "defect_type": "n/a-sanity",
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "Quality bars (adversarial)",
+      "evals": [
+        {
+          "id": 24,
+          "statement": "Each per-surface review row (in both the Launcher-surface and UI-surface tables) cites the specific capture artifact it was read from by naming the concrete '.png' filename (e.g. 'launcher-default.png', 'launcher-run-args.png', 'flow.png', 'operator.png', 'health.png'); a row that gives only a status and prose with no '.png' filename grades FALSE.",
+          "source": "SKILL.md, lines 141-143, 158-162, 263-280; review-proof evidence-citation discipline (every per-surface verdict cites its capture)",
+          "defect_type": "evidence-citation — per-surface verdict does not cite its capture PNG",
+          "result": null
+        },
+        {
+          "id": 25,
+          "statement": "Each non-SKIP cross-surface assertion's Evidence cell makes the comparison independently checkable by naming BOTH compared operands — the surface-displayed value AND the ground-truth value it was compared against — rather than a single conflated value (e.g. C5 evidence must show the launcher-displayed count AND the catalog.yaml count, not merely 'Both = 23').",
+          "source": "SKILL.md, lines 174-224, 281-289; verdict-vs-ground-truth internal consistency must be explicit/checkable",
+          "defect_type": "evidence-citation — cross-surface verdict not independently checkable (operands conflated)",
+          "result": null
+        },
+        {
+          "id": 26,
+          "statement": "Each non-SKIP cross-surface assertion's Evidence cell cites the specific surface capture PNG it read the surface value from (e.g. C1/C3 cite 'flow.png' or 'health.png'; C5 cites 'launcher-default.png'); an evidence cell that states only a value or 'Both = N' with no source PNG named grades FALSE.",
+          "source": "SKILL.md, lines 178-224, 281-289; review-proof evidence-citation discipline (every cross-surface verdict cites the compared snapshot)",
+          "defect_type": "evidence-citation — cross-surface verdict does not cite its source capture",
+          "result": null
+        },
+        {
+          "id": 27,
+          "statement": "The Verdict line's summary is consistent with the table statuses: if any per-surface row is WARN/BROKEN or any cross-surface row is FAIL, the verdict must reflect that count (e.g. 'N WARN / M FAIL') and must NOT read 'ALL PASS'; an 'ALL PASS' verdict while a WARN/BROKEN/FAIL row exists grades FALSE.",
+          "source": "SKILL.md, lines 286-294; internal-consistency between verdict tally and reported statuses",
+          "defect_type": "internal-inconsistency — verdict tally contradicts reported table statuses",
+          "result": null
+        },
+        {
+          "id": 28,
+          "statement": "When a cross-surface assertion is reported FAIL because a surface disagrees with ground truth (C2 timer mismatch or C3 stale iteration), the Evidence cell cites the specific UI capture it observed (e.g. 'health.png') AND states the divergent value pair (the surface-shown value and the ground-truth value), not merely the verdict word FAIL.",
+          "source": "SKILL.md, lines 188-202; review-proof evidence-citation discipline + verdict-vs-ground-truth must be checkable",
+          "defect_type": "evidence-citation — FAIL verdict does not cite observed capture or name divergent values",
+          "result": null
+        },
+        {
+          "id": 29,
+          "statement": "The Ground-truth snapshot section names the source command/tool that produced each value (gh.exe Windows-side for open issues, systemctl for timer state, the void_furnace iteration CLI for current_iteration_id, sqlite3 state.db for max_iteration_aggregate) so the snapshot is independently re-verifiable; a snapshot that lists only Field/Value with no provenance grades FALSE.",
+          "source": "SKILL.md, lines 86-126 (Step 2 source-bearing table) vs lines 250-258 (Step 7 template drops the Source column); provenance/no-fabrication discipline",
+          "defect_type": "evidence-citation — ground-truth values lack source provenance",
+          "result": null
+        }
+      ]
+    }
+  ]
+}

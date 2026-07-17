@@ -1,0 +1,68 @@
+[project]
+name = "void_furnace"
+version = "0.0.0"
+description = "Dark factory: autonomous code-gen pipeline."
+requires-python = "==3.12.*"
+dependencies = [
+    "python-ulid>=2",
+    "tenacity>=8",
+    # pyyaml is a CORE dep as of Phase M Step M7: the benchmark CLI
+    # (`void_furnace benchmark`) reads suite files in YAML. The UI extras
+    # already depend on it, but it must be available for the
+    # benchmark CLI even when the `ui` extras are not installed.
+    "pyyaml>=6",
+    # psutil is a CORE dep as of Phase OMR Step 12: the system-metrics
+    # service (`void_furnace_ui.services.system_metrics`) reads WSL CPU%/
+    # memory from it for the /Health "trust but verify" resource section.
+    # CORE (not the `ui` extra) so the service stays importable without
+    # streamlit, mirroring the deployed_version service.
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+ui = [
+    "streamlit>=1.35,<2",
+    "streamlit-autorefresh>=1.0,<2",
+]
+# Heavy + needs separate browser binaries (`playwright install chromium`),
+# so it is its OWN optional extra used ONLY by the Phase OMR VL UI-judge's
+# screenshot capture (`judges/ui_capture.py`) -- NOT a core dep.
+playwright = [
+    "playwright>=1.40,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-PyYAML>=6",
+    # Stubs for the CORE psutil dep (Phase OMR Step 12); psutil ships no
+    # inline types, so mypy --strict needs the stub package.
+    "types-psutil>=5.9",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+void_furnace = "void_furnace.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/void_furnace", "src/void_furnace_ui", "src/void_furnace_launcher"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

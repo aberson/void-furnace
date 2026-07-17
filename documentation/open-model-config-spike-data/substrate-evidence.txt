@@ -1,0 +1,52 @@
+Substrate capture evidence for open-model-config-spike-results.md §3 (model pull)
+and §4 (VRAM-fit gate). These are out-of-band substrate measurements (nvidia-smi /
+free / sha256), captured 2026-06-29 on the WSL2 Ubuntu substrate; they are not
+derivable from the replay dataset, so they are recorded here for reproducibility.
+
+=== Step 2: candidate model pull (sha + size) ===
+$ sha256sum /home/factory/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf
+6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff  Llama-3.2-3B-Instruct-Q4_K_M.gguf
+$ stat -c "%s bytes  owner=%U:%G mode=%a"
+2019377696 bytes  owner=factory:factory mode=644
+# HF LFS pointer (https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF
+#   /raw/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf):
+#   oid sha256:6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff
+#   size 2019377696
+# -> local sha256 AND size both match HF exactly.
+
+=== Step 3: VRAM-fit gate (two standalone llama-server instances) ===
+GPU: NVIDIA GeForce RTX 4070 Laptop GPU, 8187 MiB total (8188 per nvidia-smi).
+coder-30b launched on :8091 with production flags:
+  llama-server --model .../Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf
+    --host 127.0.0.1 --port 8091 --jinja --cache-type-k q8_0 --cache-type-v q8_0
+    --ctx-size 16384 --batch-size 2048 --ubatch-size 512
+    --n-gpu-layers -1 --n-cpu-moe 24 --parallel 1 --flash-attn on
+  -> "model loaded" + "server is listening on http://127.0.0.1:8091" after ~54s.
+
+nvidia-smi --query-gpu=memory.total,memory.used,memory.free --format=csv,noheader
+  coder-30b just loaded (transient peak):      8188 MiB, 7907 MiB used,   42 MiB free
+  coder-30b idle steady-state (Llama on CPU):  8188 MiB, 5702 MiB used, 2247 MiB free
+
+Llama-3.2-3B launched on :8092 with --n-gpu-layers 0 (CPU) --ctx-size 8192
+(GPU fully claimed by coder under load, so the robust placement is CPU):
+  READY after ~8s.
+
+free -h  (BOTH models resident: coder GPU + Llama CPU):
+                 total        used        free      shared  buff/cache   available
+  Mem:            11Gi       1.7Gi       4.2Gi       202Mi       6.2Gi       9.9Gi
+  Swap:          3.0Gi       116Mi       2.9Gi
+
+  coder8091 /health: 200
+  llama8092 /health: 200
+
+Gate result: both resident; total VRAM 5702 MiB idle / <=7907 MiB peak < 8188; RAM
+9.9 GiB available, swap 116 MiB (no pressure); neither OOMed. PASS (Config A feasible;
+robust placement = small model on CPU since coder-30b peaks ~7.9 GiB VRAM under load).
+
+Functional smoke (real #154 critic prompt through the CPU Llama, real parse_verdict):
+  prompt chars: 13766  prompt_tokens=3832 (no truncation at ctx 8192)  latency: 9.8s
+  parsed verdict: PASS
+
+Teardown: both standalone servers killed; ports 8091/8092 free; VRAM returned to
+baseline (~482 MiB, only the deployed idle llama-swap remains); the deployed
+runtime/llama-swap.yaml was never modified (mtime unchanged at 2026-06-06).
